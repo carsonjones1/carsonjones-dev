@@ -2,25 +2,16 @@
 import Base from '../layouts/Base.astro';
 import Connect from '../components/Connect.astro';
 import timeline from '../data/timeline.json';
-import { site } from '../data/site.js';
 import { getCollection } from 'astro:content';
 
-// Counts come from the timeline data, so they stay right as you add entries.
-const ventures = timeline.filter((entry) => entry.kind === 'venture').length;
-const builds = timeline.filter((entry) => entry.kind === 'software').length;
 const featured = timeline.filter((entry) => entry.featured);
 
 const posts = (await getCollection('writing', (post) => !post.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 3);
 
-const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const venturesInWords = words[ventures] ?? String(ventures);
-
 const lede =
-  `I'm a finance and supply chain student at the University of South Carolina. ` +
-  `I've started ${venturesInWords} ventures — among them a faith-based run club in Columbia — ` +
-  `and I'm teaching myself to build software. This site is where I keep track of all of it.`;
+  `I'm a junior finance and supply chain student at the University of South Carolina. `;
 
 const formatDate = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -29,13 +20,8 @@ const formatDate = (date: Date) =>
 <Base>
   <div class="column page">
     <section class="intro">
-      <h1>I notice what's missing, and build it.</h1>
+      <h1>Hey, I'm Carson.</h1>
       <p class="lede">{lede}</p>
-      <p class="facts">
-        <span>{ventures} ventures</span><span aria-hidden="true">/</span><span>{builds} software builds</span><span
-          aria-hidden="true">/</span
-        ><span>{site.location}</span>
-      </p>
     </section>
 
     <section>
@@ -124,18 +110,6 @@ const formatDate = (date: Date) =>
     line-height: 1.6;
   }
 
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--muted);
-  }
-
-  .facts [aria-hidden] {
-    color: var(--rule-strong);
-  }
 
   /* The thin timeline preview: one dot per entry. */
   .strip {

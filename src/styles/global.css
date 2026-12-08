@@ -11,8 +11,8 @@
   --faint: #7a6c61;
   --rule: #e3d9cd;
   --rule-strong: #d9cdbf;
-  --accent: #7d2a26; /* garnet — a quiet nod to USC */
-  --accent-deep: #5c1d1a;
+  --accent: #73000a; /* USC garnet */
+  --accent-deep: #4f0007; /* hover */
 
   --serif: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
   --sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;

@@ -13,6 +13,13 @@ const { title, description = site.description } = Astro.props;
 const pageTitle = title ? `${title} — ${site.name}` : site.name;
 const path = Astro.url.pathname;
 
+// "Carson Jones" -> [{ initial: 'C', rest: 'arson ' }, { initial: 'J', rest: 'ones' }],
+// so the header can fold the name down to "CJ" by hiding each `rest`.
+const nameParts = site.name.split(' ').map((word, i, words) => ({
+  initial: word[0],
+  rest: word.slice(1) + (i < words.length - 1 ? ' ' : ''),
+}));
+
 const nav = [
   { href: '/timeline/', label: 'Timeline' },
   { href: '/ventures/', label: 'Ventures' },
@@ -38,7 +45,16 @@ const nav = [
     <a class="skip-link" href="#main">Skip to content</a>
 
     <header class="site-header">
-      <a class="wordmark" href="/">{site.name}</a>
+      <a class="wordmark" href="/" aria-label={site.name}>
+        {
+          nameParts.map((part) => (
+            <>
+              <span>{part.initial}</span>
+              <span class="rest">{part.rest}</span>
+            </>
+          ))
+        }
+      </a>
       <nav aria-label="Main">
         {
           nav.map((item) => (
@@ -61,27 +77,109 @@ const nav = [
   </body>
 </html>
 
+<script>
+  // Folds "Carson Jones" into "CJ" once the page's main heading scrolls up under the header,
+  // and unfolds it when the heading comes back into view.
+  const header = document.querySelector<HTMLElement>('.site-header');
+  const heading = document.querySelector('main h1');
+
+  // Each hidden part of the name shrinks from its own width to zero. Measuring the real
+  // widths (after the fonts load) makes both parts finish folding at the same moment.
+  document.fonts.ready.then(() => {
+    for (const part of document.querySelectorAll<HTMLElement>('.wordmark .rest')) {
+      part.style.setProperty('--full-width', `${part.scrollWidth}px`);
+    }
+  });
+
+  function update() {
+    if (!header || !heading) return;
+    // Compact once the top of the heading has slid up under the bottom of the header.
+    const underHeader = heading.getBoundingClientRect().top < header.offsetHeight;
+    header.classList.toggle('is-compact', underHeader);
+  }
+
+  // Scrolling fires dozens of events a second; checking once per screen redraw is plenty.
+  let queued = false;
+  function queueUpdate() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      update();
+      queued = false;
+    });
+  }
+
+  addEventListener('scroll', queueUpdate, { passive: true });
+  addEventListener('resize', queueUpdate);
+  update(); // in case the page loads already scrolled (e.g. after a refresh)
+</script>
+
 <style>
+  /* Jump links (like "Let's connect") stop below the header instead of underneath it. */
+  :global(html) {
+    scroll-padding-top: 120px;
+  }
+
   .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px 24px;
-    padding: 20px var(--gutter);
+    gap: 2px 24px;
+    padding: 12px var(--gutter);
+    background: var(--paper);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.3s ease;
+  }
+
+  /* A hairline appears under the header once the page scrolls beneath it. */
+  .site-header.is-compact {
+    border-bottom-color: var(--rule);
   }
 
   .wordmark {
+    display: inline-flex;
+    align-items: flex-end;
+    white-space: pre;
     font-family: var(--serif);
     font-weight: 700;
     font-size: 1.125rem;
     color: var(--ink);
   }
 
+  .wordmark:hover {
+    text-decoration: none;
+  }
+
+  .rest {
+    display: inline-block;
+    overflow: hidden;
+    max-width: var(--full-width, 6em);
+    transition:
+      max-width 0.45s ease,
+      opacity 0.3s ease;
+  }
+
+  .is-compact .rest {
+    max-width: 0;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rest {
+      transition: none;
+    }
+  }
+
   nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 22px;
+    /* On phones the links get their own row, so folding the name never shifts them around. */
+    flex-basis: 100%;
+    gap: 0 22px;
     font-size: 1rem;
     font-weight: 500;
   }
@@ -112,7 +210,7 @@ const nav = [
 
   @media (min-width: 720px) {
     .site-header {
-      padding: 32px 64px;
+      padding: 20px 64px;
     }
 
     .wordmark {
@@ -120,6 +218,7 @@ const nav = [
     }
 
     nav {
+      flex-basis: auto;
       gap: 32px;
       font-size: 1.125rem;
     }
