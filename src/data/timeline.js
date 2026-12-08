@@ -3,8 +3,21 @@
 import raw from './timeline.json';
 
 const clean = (text = '') => {
-  const left = text.replace(/\[[^\]]*\]/g, '').trim();
+  // [words](address) is a link, so only brackets with no address after them are removed.
+  const left = text.replace(/\[[^\]]*\](?!\()/g, '').trim();
   return left.length > 1 ? left : ''; // a single stray letter counts as unfilled
+};
+
+// Splits text into plain pieces and links, so pages can make the links clickable.
+const withLinks = (text) => {
+  const parts = [];
+  let end = 0;
+  for (const match of text.matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g)) {
+    parts.push({ text: text.slice(end, match.index) }, { text: match[1], href: match[2] });
+    end = match.index + match[0].length;
+  }
+  parts.push({ text: text.slice(end) });
+  return parts;
 };
 
 export const timeline = raw.map((entry) => {
@@ -12,6 +25,8 @@ export const timeline = raw.map((entry) => {
     { label: 'What was missing', text: clean(entry.missing) },
     { label: 'What I built', text: clean(entry.built) },
     { label: "What I'd do differently", text: clean(entry.differently) },
-  ].filter((detail) => detail.text);
+  ]
+    .filter((detail) => detail.text)
+    .map((detail) => ({ ...detail, parts: withLinks(detail.text) }));
   return { ...entry, year: clean(entry.year), details };
 });

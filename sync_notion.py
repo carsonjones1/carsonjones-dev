@@ -100,6 +100,14 @@ def text(row, name):
     return plain(prop[prop["type"]])  # works for both "title" and "rich_text" columns
 
 
+def linked_text(row, name):
+    """Like text(), but a link made in Notion is kept, written as [words](address)."""
+    pieces = row["properties"][name]["rich_text"]
+    return "".join(
+        f"[{piece['plain_text']}]({piece['href']})" if piece.get("href") else piece["plain_text"] for piece in pieces
+    )
+
+
 def select(row, name):
     choice = row["properties"][name]["select"]
     return choice["name"] if choice else ""
@@ -249,9 +257,9 @@ def sync_timeline():
                 "month": select(row, "Month"),
                 "year": text(row, "Year"),
                 "featured": checkbox(row, "Featured"),
-                "missing": text(row, "What was missing"),
-                "built": text(row, "What I built"),
-                "differently": text(row, "What I'd do differently"),
+                "missing": linked_text(row, "What was missing"),
+                "built": linked_text(row, "What I built"),
+                "differently": linked_text(row, "What I'd do differently"),
             }
         )
 

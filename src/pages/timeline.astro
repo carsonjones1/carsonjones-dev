@@ -46,7 +46,9 @@ const dated = timeline.some((entry) => when(entry));
                     {entry.details.map((detail) => (
                       <div>
                         <dt>{detail.label}</dt>
-                        <dd>{detail.text}</dd>
+                        <dd>
+                          {detail.parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -198,6 +200,10 @@ const dated = timeline.some((entry) => when(entry));
     background: var(--paper-deep);
   }
 
+  dd a {
+    text-decoration: underline;
+  }
+
   dt {
     font-size: 0.75rem;
     font-weight: 600;
@@ -207,6 +213,7 @@ const dated = timeline.some((entry) => when(entry));
   }
 
   dd {
+    overflow-wrap: anywhere; /* long web addresses wrap on phones */
     margin: 2px 0 0;
     font-size: 1.0625rem;
     color: var(--ink-soft);
