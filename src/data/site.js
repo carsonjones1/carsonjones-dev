@@ -11,8 +11,6 @@ export const site = {
   links: {
     email: 'mailto:carsonreidjones@gmail.com',
     linkedin: 'https://www.linkedin.com/in/carsonjones28',
-    instagram: '', // 'https://www.instagram.com/your-handle'
-    // Put your résumé at public/resume.pdf, then set this to '/resume.pdf'.
-    resume: '',
+    resume: '/resume.pdf',
   },
 };
