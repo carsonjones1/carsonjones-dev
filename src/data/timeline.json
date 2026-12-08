@@ -39,6 +39,19 @@
     "differently": "[What would you do differently now?]"
   },
   {
+    "id": "bsh-microsoft-365",
+    "kind": "software",
+    "label": "Operations",
+    "title": "Bridge Street Microsoft 365 setup",
+    "summary": "The full Microsoft environment for a growing medical practice.",
+    "month": "August",
+    "year": "2025",
+    "featured": false,
+    "missing": "[What was missing?]",
+    "built": "Set up Bridge Street Health's entire Microsoft environment: Microsoft 365, Azure and Entra ID for accounts and access, SharePoint for shared files, and every employee laptop. Wrote plain-language setup guides so staff could get going on their own.",
+    "differently": "[What would you do differently now?]"
+  },
+  {
     "id": "run-with-christ",
     "kind": "venture",
     "label": "Leadership",
@@ -74,7 +87,7 @@
     "year": "2025",
     "featured": false,
     "missing": "Hours, income and giving lived in separate places, with no single view of all three.",
-    "built": "A custom web app, hosted on GitHub, that tracks hours worked, income earned and giving in one place.",
+    "built": "A custom web app, hosted on GitHub, that tracks hours worked, income earned and giving in one place. Live at [https://carsonjones1.github.io/hourbank/](https://carsonjones1.github.io/hourbank/)",
     "differently": "[What would you do differently now?]"
   },
   {
@@ -87,7 +100,7 @@
     "year": "2026",
     "featured": false,
     "missing": "Finding a time that worked for a whole group meant long text threads and guesswork.",
-    "built": "A web app, hosted on GitHub with its own URL, where people enter their availability and the group can see when everyone is free. Built to take the back-and-forth out of scheduling a shared meeting time.",
+    "built": "A web app where people enter their availability and the group can see when everyone is free. Built to take the back-and-forth out of scheduling a shared meeting time. Live at [https://gatheravailability.vercel.app/](https://gatheravailability.vercel.app/)",
     "differently": "[What would you do differently now?]"
   },
   {
@@ -143,6 +156,19 @@
     "differently": "[What would you do differently now?]"
   },
   {
+    "id": "bsh-ledger-automation",
+    "kind": "software",
+    "label": "Operations",
+    "title": "Bridge Street ledger automation",
+    "summary": "A Claude skill that enters bank and credit card transactions into the books.",
+    "month": "October",
+    "year": "2026",
+    "featured": false,
+    "missing": "Every transaction was typed in by hand from bank statements.",
+    "built": "A Claude skill that takes Bridge Street Health's bank and credit card exports, including scanned statements read with OCR, and enters each transaction into the Excel ledger. It checks strictly for duplicates and codes payroll and tax payments by fixed rules, then flags everything else for my review.",
+    "differently": "[What would you do differently now?]"
+  },
+  {
     "id": "this-site",
     "kind": "software",
     "label": "Software",
@@ -182,42 +208,16 @@
     "differently": "[What would you do differently now?]"
   },
   {
-    "id": "bsh-microsoft-365",
+    "id": "ntf-onboarding",
     "kind": "software",
     "label": "Operations",
-    "title": "Bridge Street Microsoft 365 setup",
-    "summary": "The full Microsoft environment for a growing medical practice.",
-    "month": "",
-    "year": "[YEAR]",
+    "title": "Nourish to Flourish onboarding automation",
+    "summary": "Automatic onboarding for every new Nourish to Flourish patient, from sign-up to their own portal.",
+    "month": "November",
+    "year": "2026",
     "featured": false,
-    "missing": "[What was missing?]",
-    "built": "Set up Bridge Street Health's entire Microsoft environment: Microsoft 365, Azure and Entra ID for accounts and access, SharePoint for shared files, and every employee laptop. Wrote plain-language setup guides so staff could get going on their own.",
-    "differently": "[What would you do differently now?]"
-  },
-  {
-    "id": "bsh-marketing-automation",
-    "kind": "software",
-    "label": "Operations",
-    "title": "Bridge Street marketing automation",
-    "summary": "Connected Wix, Mailchimp and Canva so marketing runs with less manual work.",
-    "month": "",
-    "year": "[YEAR]",
-    "featured": false,
-    "missing": "[What was missing?]",
-    "built": "Used AI-assisted development and API integrations to connect Bridge Street Health's Wix site, Mailchimp and Canva into one workflow, saving about 4 hours a week. [What does the workflow do step by step?]",
-    "differently": "[What would you do differently now?]"
-  },
-  {
-    "id": "bsh-ledger-automation",
-    "kind": "software",
-    "label": "Operations",
-    "title": "Bridge Street ledger automation",
-    "summary": "A Claude skill that enters bank and credit card transactions into the books.",
-    "month": "",
-    "year": "[YEAR]",
-    "featured": false,
-    "missing": "Every transaction was typed in by hand from bank statements.",
-    "built": "A Claude skill that takes Bridge Street Health's bank and credit card exports, including scanned statements read with OCR, and enters each transaction into the Excel ledger. It checks strictly for duplicates and codes payroll and tax payments by fixed rules, then flags everything else for my review.",
+    "missing": "Every new patient was onboarded by hand, from the welcome email to setting up their portal access.",
+    "built": "When someone signs up for Nourish to Flourish, their information is pulled into a master repository automatically. The repository updates Mailchimp, which sends an introduction email, and then a Wix account is created so the patient has their own portal. After that, a series of emails gives them instructions and walks them through the 30-day program. Saves about 4 hours a week.",
     "differently": "[What would you do differently now?]"
   }
 ]
