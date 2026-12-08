@@ -5,14 +5,16 @@ import timeline from '../data/timeline.json';
 import { site } from '../data/site.js';
 import { getCollection } from 'astro:content';
 
-const featured = timeline.filter((entry) => entry.featured);
+// Newest first. (The dot strip below keeps oldest to newest, ending at "what's next".)
+const featured = timeline.filter((entry) => entry.featured).reverse();
 
 const posts = (await getCollection('writing', (post) => !post.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
   .slice(0, 3);
 
 const lede =
-  `I'm a junior finance and supply chain student at the University of South Carolina. `;
+  "I'm a junior studying finance and supply chain at the University of South Carolina. " +
+  'I build software and automations that save businesses time and make them money.';
 
 const formatDate = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -23,6 +25,10 @@ const formatDate = (date: Date) =>
     <section class="intro">
       <h1>Hey, I'm Carson.</h1>
       <p class="lede">{lede}</p>
+      <div class="actions">
+        {site.links.resume && <a class="button primary" href={site.links.resume}>Résumé</a>}
+        <a class="button" href={site.links.linkedin}>LinkedIn</a>
+      </div>
     </section>
 
     <section>
@@ -113,6 +119,36 @@ const formatDate = (date: Date) =>
     line-height: 1.6;
   }
 
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 22px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .button:hover {
+    text-decoration: none;
+    background: var(--paper-deep);
+  }
+
+  .button.primary {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  .button.primary:hover {
+    background: var(--accent-deep);
+  }
 
   /* The thin timeline preview: one dot per entry. */
   .strip {

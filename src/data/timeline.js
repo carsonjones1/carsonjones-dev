@@ -20,7 +20,8 @@ const withLinks = (text) => {
   return parts;
 };
 
-export const timeline = raw.map((entry) => {
+// Newest first: the reverse of the Order column in Notion.
+export const timeline = [...raw].reverse().map((entry) => {
   const details = [
     { label: 'What was missing', text: clean(entry.missing) },
     { label: 'What I built', text: clean(entry.built) },

@@ -9,8 +9,8 @@
     "year": "2020",
     "featured": false,
     "missing": "Everything lived in one master inventory sheet, with no quick way to see what was in stock or how a given month performed.",
-    "built": "Scaled QueenCityKicks to $220K in revenue across 1,100+ transactions and 350+ SKUs. Built a custom Google Sheets inventory system that tracks each unit from purchase to sale, with an In Stock view that filters itself and a Monthly View dashboard where you pick a month and year to see units sold, revenue and net profit.",
-    "differently": "[What would you do differently now?]"
+    "built": "Grew QueenCityKicks across 1,100+ transactions and 350+ SKUs. Built a custom Google Sheets inventory system that tracks each unit from purchase to sale, with an In Stock view that updates itself and a Monthly View dashboard where you pick a month and year to see units sold, revenue and net profit.",
+    "differently": ""
   },
   {
     "id": "detailing",
@@ -21,22 +21,22 @@
     "month": "July",
     "year": "2023",
     "featured": false,
-    "missing": "The original Wix site buried service add-ons and made booking clunky, which kept average order value low.",
-    "built": "As Director of Operations (July 2023 to August 2024), ran pricing, scheduling, staffing and finances, growing annual revenue 120%, from $50K to $110K, and launched the company's first website on Wix. I later came back as web developer to rebuild the booking site.",
-    "differently": "[What would you do differently now?]"
+    "missing": "",
+    "built": "As Director of Operations from July 2023 to August 2024, ran pricing, scheduling, staffing and finances, growing annual revenue 120%, from $50K to $110K, and launched the company's first website on Wix. I came back in 2026 as web developer to rebuild the booking site.",
+    "differently": ""
   },
   {
     "id": "bridge-street",
     "kind": "venture",
     "label": "Operations",
     "title": "Bridge Street bookkeeping and forecasting",
-    "summary": "Excel bookkeeping and cash-flow forecasting for a direct primary care practice.",
+    "summary": "Excel bookkeeping and cash-flow forecasting that cut about $20K a year in carrying costs.",
     "month": "July",
     "year": "2025",
     "featured": true,
-    "missing": "The books produced a cash-flow summary labeled as an income statement, with categories named after vendors and employees, so forecasting and tax prep took extra work.",
+    "missing": "The books weren't set up for forecasting or tax prep, so every report took extra manual work.",
     "built": "Took over bookkeeping for Bridge Street Health in Excel, reconciling 550+ transactions and building cash-flow forecasts that inform owner capital draws, cutting about $20K a year in carrying costs. Rebuilt the chart of accounts into 41 lines organized by type of spend, split into fixed and variable costs for forecasting and mapped to tax lines, all feeding a single ledger.",
-    "differently": "[What would you do differently now?]"
+    "differently": ""
   },
   {
     "id": "bsh-microsoft-365",
@@ -47,35 +47,35 @@
     "month": "August",
     "year": "2025",
     "featured": false,
-    "missing": "[What was missing?]",
+    "missing": "As the practice added staff, it had no shared accounts, central file storage or managed devices.",
     "built": "Set up Bridge Street Health's entire Microsoft environment: Microsoft 365, Azure and Entra ID for accounts and access, SharePoint for shared files, and every employee laptop. Wrote plain-language setup guides so staff could get going on their own.",
-    "differently": "[What would you do differently now?]"
+    "differently": ""
   },
   {
     "id": "run-with-christ",
     "kind": "venture",
     "label": "Leadership",
     "title": "Run With Christ Columbia",
-    "summary": "A faith-based run club I founded in Columbia.",
+    "summary": "The Columbia chapter of a faith and fitness community, which I launched and grew to 300+ members.",
     "month": "September",
     "year": "2025",
     "featured": true,
     "missing": "Columbia had no version of the faith and fitness community I'd been part of, and a brand new leadership team had no shared calendar or way of operating.",
-    "built": "Launched the Columbia chapter of Run With Christ, a faith and fitness community connecting students, young adults and Columbia residents, and grew it to 300+ members as City Director. Built a leadership team with team lead roles, then the systems behind it: a Google Apps Script that turns rows in a Google Sheets schedule into editable Google Calendar events, and a Notion dashboard holding the team's meeting rhythm, agendas, leadership approach and notes in one place.",
-    "differently": "[What would you do differently now?]"
+    "built": "Launched the Columbia chapter of Run With Christ, connecting students, young adults and Columbia residents through faith and fitness, and grew it to 300+ members as Founder and President. Built a leadership team with team lead roles, then the systems behind it: a shared calendar powered by Google Apps Script, and a Notion dashboard holding the team's meeting rhythm, agendas, leadership approach and notes in one place.",
+    "differently": ""
   },
   {
     "id": "apps-scripts",
     "kind": "software",
     "label": "Software",
     "title": "Google Apps Scripts",
-    "summary": "Automations that grew more sophisticated each time.",
+    "summary": "Google Workspace automations, including scheduling apps that cut 15 hours a month to 3.",
     "month": "September",
     "year": "2025",
-    "featured": false,
+    "featured": true,
     "missing": "Event setup and ambassador scheduling were manual, with events copied into calendars by hand and the monthly schedule taking around 15 hours to build.",
-    "built": "Started with a Run With Christ script that turns line items in a Google Sheet into editable Google Calendar events. Then built a package log tracker for the Moore School Ambassador Program (April 2026). As Assistant Director, built two Apps Script web apps for the 40-member ambassador team, one for team leads and one for prospective student sessions, cutting monthly scheduling from about 15 hours to 3.",
-    "differently": "[What would you do differently now?]"
+    "built": "Started with a script for Run With Christ that turns rows in a Google Sheet into editable Google Calendar events. Next came a package log tracker for the Moore School Ambassador Program in April 2026. Then, as Assistant Director, I built two web apps for the 40-member ambassador team, one for team leads and one for prospective student sessions, cutting monthly scheduling from about 15 hours to 3.",
+    "differently": ""
   },
   {
     "id": "hourbank",
@@ -88,7 +88,7 @@
     "featured": false,
     "missing": "Hours, income and giving lived in separate places, with no single view of all three.",
     "built": "A custom web app, hosted on GitHub, that tracks hours worked, income earned and giving in one place. Live at [https://carsonjones1.github.io/hourbank/](https://carsonjones1.github.io/hourbank/)",
-    "differently": "[What would you do differently now?]"
+    "differently": ""
   },
   {
     "id": "gather",
@@ -101,7 +101,7 @@
     "featured": false,
     "missing": "Finding a time that worked for a whole group meant long text threads and guesswork.",
     "built": "A web app where people enter their availability and the group can see when everyone is free. Built to take the back-and-forth out of scheduling a shared meeting time. Live at [https://gatheravailability.vercel.app/](https://gatheravailability.vercel.app/)",
-    "differently": "[What would you do differently now?]"
+    "differently": ""
   },
   {
     "id": "capstone",
@@ -120,14 +120,14 @@
     "id": "feedback-form",
     "kind": "software",
     "label": "Software",
-    "title": "Feedback form",
-    "summary": "A Supabase backend on free hosting.",
+    "title": "Crossroads feedback form",
+    "summary": "A custom feedback form that shaped a young adult ministry's fall launch.",
     "month": "July",
     "year": "2026",
-    "featured": true,
+    "featured": false,
     "missing": "Leaders were planning the fall launch without structured input from the young adults it was meant for.",
-    "built": "A form whose responses land in a Supabase database. Built with Claude Code (HTML, CSS) for Crossroads Church's young adult ministry to gather feedback ahead of its fall launch. It collected hundreds of responses, and the trends shaped the launch direction across a 9-week planning cycle with the creative, production, communications and marketing leads.",
-    "differently": "[What would you do differently now?]"
+    "built": "Built with Claude Code (HTML, CSS) for Crossroads Church's young adult ministry, with every response stored in a Supabase database. It collected hundreds of responses, and the trends shaped the launch direction across a 9-week planning cycle with the creative, production, communications and marketing leads.",
+    "differently": ""
   },
   {
     "id": "stang-booking-site",
@@ -137,7 +137,7 @@
     "summary": "A custom booking site that doubled average order value.",
     "month": "September",
     "year": "2026",
-    "featured": false,
+    "featured": true,
     "missing": "The original Wix site buried service add-ons and made booking clunky, which kept average order value low.",
     "built": "Rebuilt Stang Detailing's booking site as a custom HTML/CSS front end on GitHub and Vercel, with Python API calls and form handling connected to the Wix backend for bookings and payments. A 4-step booking flow with add-ons surfaced throughout lifted average order value 106% ($310 to $640) and booking volume 15%. Claude Code agents check the site for bugs and fix them daily.",
     "differently": "I'd route the Claude Code agents' fixes through automated tests and a pull request review from day one, so every change is checked before it reaches customers."
@@ -153,7 +153,7 @@
     "featured": false,
     "missing": "Payroll documents only came as secure links in email and were downloaded and filed by hand, with no record of what had been filed.",
     "built": "Used Claude to search two Outlook inboxes for every payroll and payroll tax link, download the PDFs, split combined paycheck files by employee and file everything into OneDrive with consistent names. Then turned it into a monthly scheduled task that reads a Notion tracker, checks only the last month of email, files new documents and logs each one. It picks up new employees automatically, and expired links get flagged for manual follow-up.",
-    "differently": "[What would you do differently now?]"
+    "differently": ""
   },
   {
     "id": "bsh-ledger-automation",
@@ -165,8 +165,8 @@
     "year": "2026",
     "featured": false,
     "missing": "Every transaction was typed in by hand from bank statements.",
-    "built": "A Claude skill that takes Bridge Street Health's bank and credit card exports, including scanned statements read with OCR, and enters each transaction into the Excel ledger. It checks strictly for duplicates and codes payroll and tax payments by fixed rules, then flags everything else for my review.",
-    "differently": "[What would you do differently now?]"
+    "built": "Takes Bridge Street Health's bank and credit card exports, including scanned statements read with OCR, and enters each transaction into the Excel ledger. It checks strictly for duplicates, codes payroll and tax payments by fixed rules, and flags everything else for my review.",
+    "differently": ""
   },
   {
     "id": "this-site",
@@ -176,36 +176,36 @@
     "summary": "Designed and built while learning to code.",
     "month": "November",
     "year": "2026",
-    "featured": true,
-    "missing": "[What was missing?]",
-    "built": "[carsonjones.dev](http://carsonjones.dev/), the site you're on. Built with Astro and Claude Code, with content kept in Notion and synced by a Python script, so updating the site means editing a Notion database and rebuilding.",
-    "differently": "[What would you do differently now?]"
+    "featured": false,
+    "missing": "My work was spread across resumes, GitHub links and Notion pages, with no single place to show it.",
+    "built": "[carsonjones.dev](https://carsonjones.dev/), the site you're on. Built with Astro and Claude Code, with content kept in Notion and synced by a Python script, so updating the site means editing a Notion database and rebuilding.",
+    "differently": ""
   },
   {
     "id": "ambassador-followup",
     "kind": "software",
     "label": "Leadership",
     "title": "Ambassador follow-up email",
-    "summary": "Personalized thank-you emails sent automatically to every prospective student after a Moore School visit.",
+    "summary": "Personalized thank-you emails for every prospective student who visits the Moore School.",
     "month": "November",
     "year": "2026",
     "featured": false,
     "missing": "Prospective students had no personal follow-up after their session unless someone wrote one by hand.",
-    "built": "In progress. A Power Automate workflow that emails a personalized thank-you to every prospective student who attends a Darla Moore School of Business prospective session. A Google Form captures each student's information, Power Automate pushes it into an HTML email template that fills in their details and the ambassador who led their session, and the emails go out once a week. The design is newsletter style in garnet, matching the Moore NEWSletter brand kit.",
-    "differently": "[What would you do differently now?]"
+    "built": "In progress. A Power Automate workflow that sends a personalized thank-you to every prospective student who attends a Darla Moore School of Business prospective session. A Google Form captures each student's information, and Power Automate fills an HTML email template with their details and the ambassador who led their session. Emails go out once a week, in a garnet newsletter design that matches the Moore NEWSletter brand kit.",
+    "differently": ""
   },
   {
     "id": "ntf-reports",
     "kind": "software",
     "label": "Operations",
     "title": "Nourish to Flourish patient reports",
-    "summary": "A graphic report for each patient recapping their progress through Bridge Street Health's 30-day Nourish to Flourish program.",
+    "summary": "A graphic report recapping each patient's progress through Nourish to Flourish.",
     "month": "November",
     "year": "2026",
     "featured": false,
     "missing": "Patients finished the program without a clear, visual summary of how far they'd come.",
-    "built": "Nourish to Flourish is a 30-day program at Bridge Street Health with about 10 patients per cohort. Lab results from LabCorp feed a master Excel repository, which produces a graphic for each patient recapping their experience and the progress they made in the program.",
-    "differently": "[What would you do differently now?]"
+    "built": "Nourish to Flourish is Bridge Street Health's 30-day program, with about 10 patients per cohort. Lab results from LabCorp feed a master Excel repository, which produces a graphic for each patient recapping their experience and the progress they made.",
+    "differently": ""
   },
   {
     "id": "ntf-onboarding",
@@ -217,7 +217,7 @@
     "year": "2026",
     "featured": false,
     "missing": "Every new patient was onboarded by hand, from the welcome email to setting up their portal access.",
-    "built": "When someone signs up for Nourish to Flourish, their information is pulled into a master repository automatically. The repository updates Mailchimp, which sends an introduction email, and then a Wix account is created so the patient has their own portal. After that, a series of emails gives them instructions and walks them through the 30-day program. Saves about 4 hours a week.",
-    "differently": "[What would you do differently now?]"
+    "built": "When someone signs up for Nourish to Flourish, their information goes into a master repository automatically. The repository updates Mailchimp, which sends an introduction email, and a Wix account is created so the patient has their own portal. A series of emails then walks them through the program step by step. Saves about 4 hours a week.",
+    "differently": ""
   }
 ]
