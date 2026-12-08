@@ -14,7 +14,7 @@ const posts = (await getCollection('writing', (post) => !post.data.draft))
 
 const lede =
   "I'm a junior studying finance and supply chain at the University of South Carolina. " +
-  'I build software and automations that save businesses time and make them money.';
+  'I like building backend systems that help support front-end operations.';
 
 const formatDate = (date: Date) =>
   date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -26,7 +26,7 @@ const formatDate = (date: Date) =>
       <h1>Hey, I'm Carson.</h1>
       <p class="lede">{lede}</p>
       <div class="actions">
-        {site.links.resume && <a class="button primary" href={site.links.resume}>Résumé</a>}
+        {site.links.resume && <a class="button primary" href={site.links.resume}>Resume</a>}
         <a class="button" href={site.links.linkedin}>LinkedIn</a>
       </div>
     </section>
