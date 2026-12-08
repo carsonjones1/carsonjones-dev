@@ -1,6 +1,7 @@
 ---
 // The frame every page shares: fonts, header, navigation and footer.
 // A page wraps its content in <Base title="...">…</Base>.
+import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import { site } from '../data/site.js';
 
@@ -91,6 +92,15 @@ const nav = [
 </html>
 
 <script>
+  // Mouse-wheel scrolling glides instead of jumping. Phones keep their normal finger scrolling,
+  // and visitors who asked their device for less motion are left alone.
+  import Lenis from 'lenis';
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // lerp: how far toward the target each frame moves. Lower is floatier, higher is snappier.
+    new Lenis({ autoRaf: true, lerp: 0.1, allowNestedScroll: true });
+  }
+
   // Folds "Carson Jones" into "CJ" once the page's main heading scrolls up under the header,
   // and unfolds it when the heading comes back into view.
   const header = document.querySelector<HTMLElement>('.site-header');
