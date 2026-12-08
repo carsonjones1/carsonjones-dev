@@ -6,7 +6,7 @@ const links = [
   { href: site.links.linkedin, label: 'LinkedIn' },
   { href: site.links.instagram, label: 'Instagram' },
   { href: site.links.resume, label: 'Résumé (PDF)' },
-];
+].filter((link) => link.href);
 ---
 
 <section id="connect" class="connect">

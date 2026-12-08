@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Connect from '../components/Connect.astro';
 import timeline from '../data/timeline.json';
+import { site } from '../data/site.js';
 import { getCollection } from 'astro:content';
 
 const featured = timeline.filter((entry) => entry.featured);
@@ -58,28 +59,30 @@ const formatDate = (date: Date) =>
       </ul>
     </section>
 
-    <section>
-      <div class="section-head">
-        <h2>Latest writing</h2>
-        <a href="/writing/">All writing →</a>
-      </div>
-      {posts.length === 0 && <p class="empty">Nothing published yet.</p>}
-      <ul class="posts">
-        {
-          posts.map((post) => (
-            <li>
-              <a href={`/writing/${post.id}/`}>
-                <span class="eyebrow">
-                  {post.data.tag} · {formatDate(post.data.date)}
-                </span>
-                <span class="post-title">{post.data.title}</span>
-                <span class="post-summary">{post.data.summary}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+    {site.showWriting && (
+      <section>
+        <div class="section-head">
+          <h2>Latest writing</h2>
+          <a href="/writing/">All writing →</a>
+        </div>
+        {posts.length === 0 && <p class="empty">Nothing published yet.</p>}
+        <ul class="posts">
+          {
+            posts.map((post) => (
+              <li>
+                <a href={`/writing/${post.id}/`}>
+                  <span class="eyebrow">
+                    {post.data.tag} · {formatDate(post.data.date)}
+                  </span>
+                  <span class="post-title">{post.data.title}</span>
+                  <span class="post-summary">{post.data.summary}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    )}
 
     <Connect />
   </div>

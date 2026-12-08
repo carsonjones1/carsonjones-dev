@@ -1,17 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
-import timeline from '../data/timeline.json';
+import { timeline } from '../data/timeline.js';
 
 // "September" + "2024" -> "Sep 2024". Either part can be blank in Notion.
 const when = (entry: { month?: string; year?: string }) =>
   [entry.month?.slice(0, 3), entry.year].filter(Boolean).join(' ');
+
+// With no dates filled in at all, drop the empty date column.
+const dated = timeline.some((entry) => when(entry));
 ---
 
 <Base title="Timeline" description="Everything Carson Jones has built, and what was missing each time.">
   <div class="column page">
     <section class="intro">
       <h1>Everything I've built</h1>
-      <p>Each entry starts with what was missing. Open one to see what I built, and what I'd do differently now.</p>
+      <p>The ventures I've started or helped run, and the software I've built.</p>
     </section>
 
     <div class="filters" data-filter-group="timeline-list" role="group" aria-label="Filter the timeline">
@@ -20,36 +23,38 @@ const when = (entry: { month?: string; year?: string }) =>
       <button type="button" data-filter="software" aria-pressed="false">Software</button>
     </div>
 
-    <ol id="timeline-list" class="entries">
+    <ol id="timeline-list" class:list={['entries', { dated }]}>
       {
-        timeline.map((entry) => (
-          <li id={entry.id} class:list={['entry', entry.kind]} data-kind={entry.kind}>
-            <details>
-              <summary>
-                <span class="year">{when(entry)}</span>
-                <span class="text">
-                  <span class="title">{entry.title}</span>
-                  <span class="summary">{entry.summary}</span>
-                </span>
-                <span class="sign" aria-hidden="true" />
-              </summary>
-              <dl>
-                <div>
-                  <dt>What was missing</dt>
-                  <dd>{entry.missing}</dd>
-                </div>
-                <div>
-                  <dt>What I built</dt>
-                  <dd>{entry.built}</dd>
-                </div>
-                <div>
-                  <dt>What I'd do differently</dt>
-                  <dd>{entry.differently}</dd>
-                </div>
-              </dl>
-            </details>
-          </li>
-        ))
+        timeline.map((entry) => {
+          // Only entries with something to say can be opened.
+          const open = entry.details.length > 0;
+          const Box = open ? 'details' : 'div';
+          const Row = open ? 'summary' : 'div';
+          return (
+            <li id={entry.id} class:list={['entry', entry.kind]} data-kind={entry.kind}>
+              <Box>
+                <Row class="row">
+                  {dated && <span class="year">{when(entry)}</span>}
+                  <span class="text">
+                    <span class="title">{entry.title}</span>
+                    <span class="summary">{entry.summary}</span>
+                  </span>
+                  {open && <span class="sign" aria-hidden="true" />}
+                </Row>
+                {open && (
+                  <dl>
+                    {entry.details.map((detail) => (
+                      <div>
+                        <dt>{detail.label}</dt>
+                        <dd>{detail.text}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </Box>
+            </li>
+          );
+        })
       }
     </ol>
   </div>
@@ -128,12 +133,15 @@ const when = (entry: { month?: string; year?: string }) =>
     background: var(--accent);
   }
 
-  summary {
+  .row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 24px;
     gap: 4px 16px;
     padding: 18px 0;
     list-style: none;
+  }
+
+  summary {
     cursor: pointer;
   }
 
@@ -219,11 +227,15 @@ const when = (entry: { month?: string; year?: string }) =>
       top: 30px;
     }
 
-    summary {
-      grid-template-columns: 110px minmax(0, 1fr) 28px;
+    .row {
+      grid-template-columns: minmax(0, 1fr) 28px;
       align-items: baseline;
       gap: 20px;
       padding: 22px 0;
+    }
+
+    .dated .row {
+      grid-template-columns: 110px minmax(0, 1fr) 28px;
     }
 
     .year {
@@ -238,7 +250,7 @@ const when = (entry: { month?: string; year?: string }) =>
       font-size: 1.0625rem;
     }
 
-    dl {
+    .dated dl {
       margin-left: 130px;
     }
   }

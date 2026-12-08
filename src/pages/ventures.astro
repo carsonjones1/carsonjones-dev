@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import timeline from '../data/timeline.json';
+import { timeline } from '../data/timeline.js';
 
 const ventures = timeline.filter((entry) => entry.kind === 'venture');
 ---
@@ -19,7 +19,7 @@ const ventures = timeline.filter((entry) => entry.kind === 'venture');
             <span class="eyebrow">{entry.label}</span>
             <h2>{entry.title}</h2>
             <p>{entry.summary}</p>
-            <a href={`/timeline/#${entry.id}`}>The story →</a>
+            {entry.details.length > 0 && <a href={`/timeline/#${entry.id}`}>The story →</a>}
           </li>
         ))
       }

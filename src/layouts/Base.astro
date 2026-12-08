@@ -23,7 +23,7 @@ const nameParts = site.name.split(' ').map((word, i, words) => ({
 const nav = [
   { href: '/timeline/', label: 'Timeline' },
   { href: '/ventures/', label: 'Ventures' },
-  { href: '/writing/', label: 'Writing' },
+  ...(site.showWriting ? [{ href: '/writing/', label: 'Writing' }] : []),
 ];
 ---
 
