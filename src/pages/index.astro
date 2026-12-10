@@ -23,7 +23,7 @@ const formatDate = (date: Date) =>
 <Base>
   <div class="column page">
     <section class="intro">
-      <h1>Hey, I'm Carson.</h1>
+      <h1>Hey! I'm Carson.</h1>
       <p class="lede">{lede}</p>
       <div class="actions">
         {site.links.resume && <a class="button primary" href={site.links.resume}>Resume</a>}
@@ -93,6 +93,10 @@ const formatDate = (date: Date) =>
     <Connect />
   </div>
 </Base>
+
+<script>
+  import '../scripts/flap-intro.js';
+</script>
 
 <style>
   .page {

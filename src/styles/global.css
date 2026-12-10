@@ -149,3 +149,90 @@ p {
   left: var(--gutter);
   top: 12px;
 }
+
+/* Text only screen readers hear. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+  The homepage opening (src/scripts/flap-intro.js).
+  While `intro-pending` is on <html>, only the headline shows; everything else waits,
+  then fades up in a short cascade once `intro-reveal` takes over.
+*/
+html.intro-pending .site-header,
+html.intro-pending .site-footer,
+html.intro-pending .intro > :not(h1),
+html.intro-pending .page > :not(.intro) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+html.intro-pending .site-header {
+  transform: none;
+}
+
+/* The headline stays blank until its letters are ready to start flipping. */
+html.intro-pending .intro h1:not(.is-flipping) {
+  visibility: hidden;
+}
+
+html.intro-reveal .site-header,
+html.intro-reveal .site-footer,
+html.intro-reveal .intro > :not(h1),
+html.intro-reveal .page > :not(.intro) {
+  transition:
+    opacity 0.8s ease,
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html.intro-reveal .intro > :nth-child(3) {
+  transition-delay: 0.12s;
+}
+
+html.intro-reveal .site-header {
+  transition-delay: 0.25s;
+}
+
+html.intro-reveal .page > :nth-child(2) {
+  transition-delay: 0.35s;
+}
+
+html.intro-reveal .page > :nth-child(n + 3),
+html.intro-reveal .site-footer {
+  transition-delay: 0.5s;
+}
+
+/* The headline's letters while they flip. */
+.flap-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.flap {
+  position: relative;
+  display: inline-block;
+  text-align: center;
+  white-space: pre;
+  color: var(--ink);
+  perspective: 400px;
+  transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.flap-glyph {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  transition: translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Lets the script try the final layout for a moment without anything animating. */
+.flapboard.measuring .flap,
+.flapboard.measuring .flap-glyph {
+  transition: none;
+}

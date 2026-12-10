@@ -48,6 +48,42 @@ const nav = [
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!--
+      Decides, before anything is drawn, whether the homepage plays its opening animation
+      (src/scripts/flap-intro.js). It plays when someone arrives after 30 minutes or more away
+      from the site (or for the first time); reloads and clicking around in the meantime don't
+      replay it. Add ?intro to the address to force it. The page is never hidden for more than
+      7 seconds, even if the animation fails.
+    -->
+    <script is:inline>
+      (function () {
+        try {
+          var KEY = 'lastVisit';
+          var AWAY = 30 * 60 * 1000; // 30 minutes, the usual length of a web "session"
+          var last = Number(localStorage.getItem(KEY)) || 0;
+          var stamp = function () {
+            localStorage.setItem(KEY, String(Date.now()));
+          };
+          // Every page of the site counts as being here: now, and again when leaving the page,
+          // so time spent reading also counts.
+          stamp();
+          addEventListener('pagehide', stamp);
+          document.addEventListener('visibilitychange', stamp);
+
+          if (location.pathname !== '/' || location.hash) return;
+          var forced = /[?&]intro/.test(location.search);
+          if (!forced && Date.now() - last < AWAY) return;
+          // Opened in a background tab: nobody would see it, so just show the page.
+          if (document.visibilityState === 'hidden') return;
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var root = document.documentElement;
+          root.classList.add('intro-pending');
+          setTimeout(function () {
+            root.classList.remove('intro-pending');
+          }, 7000);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
