@@ -2,6 +2,7 @@
 Pull the site's content out of Notion and save it where Astro reads it.
 
     Timeline database  ->  src/data/timeline.json
+    Timeline pages     ->  src/content/work/<slug>.md     (+ images in public/images/work/)
     Writing database   ->  src/content/writing/<slug>.md  (+ images in public/images/writing/)
 
 Run it from the project folder:
@@ -41,7 +42,8 @@ HEADERS = {
 ROOT = Path(__file__).parent
 TIMELINE_FILE = ROOT / "src" / "data" / "timeline.json"
 WRITING_DIR = ROOT / "src" / "content" / "writing"
-IMAGES_DIR = ROOT / "public" / "images" / "writing"
+IMAGES_DIR = ROOT / "public" / "images"  # each kind of page gets its own folder in here
+WORK_DIR = ROOT / "src" / "content" / "work"  # case studies
 
 
 # --- Talking to Notion --------------------------------------------------------
@@ -165,7 +167,7 @@ def escape_start(line):
     return re.sub(r"^(\s*\d+)([.)])(?=\s)", r"\1\\\2", line)  # "1. x" -> "1\. x"
 
 
-def plan_image(block, slug, number, downloads):
+def plan_image(block, folder, slug, number, downloads):
     """Decide where an image will be saved and return the address the site will use for it.
     The download itself happens later (see sync_writing). Notion's own image links expire
     after an hour, which is why images get copied instead of linked."""
@@ -173,11 +175,11 @@ def plan_image(block, slug, number, downloads):
     url = image[image["type"]]["url"]  # "file" (uploaded to Notion) or "external" (a link)
     extension = Path(urlparse(url).path).suffix or ".jpg"
     filename = f"{number}{extension}"
-    downloads.append((url, IMAGES_DIR / slug / filename))
-    return f"/images/writing/{slug}/{filename}"
+    downloads.append((url, IMAGES_DIR / folder / slug / filename))
+    return f"/images/{folder}/{slug}/{filename}"
 
 
-def to_markdown(blocks, slug, downloads):
+def to_markdown(blocks, folder, slug, downloads):
     lines = []
     images = 0
     number = 0  # counts up through a numbered list
@@ -211,7 +213,7 @@ def to_markdown(blocks, slug, downloads):
         elif kind == "image":
             images += 1
             caption = plain(block["image"].get("caption", []))
-            lines.append(f"![{caption}]({plan_image(block, slug, images, downloads)})")
+            lines.append(f"![{caption}]({plan_image(block, folder, slug, images, downloads)})")
         else:
             print(f"    skipped a '{kind}' block (not supported yet)")
 
@@ -228,12 +230,36 @@ def to_markdown(blocks, slug, downloads):
     return joined + "\n"
 
 
+# --- Saving pages -------------------------------------------------------------
+
+
+def save_pages(directory, folder, pages, downloads):
+    """Write a set of pages and their images. Notion is the source of truth, so start from an
+    empty folder each time: something deleted in Notion disappears from the site too."""
+    directory.mkdir(parents=True, exist_ok=True)
+    for old in directory.glob("*.md"):
+        old.unlink()
+    shutil.rmtree(IMAGES_DIR / folder, ignore_errors=True)
+
+    for slug, contents in pages:
+        (directory / f"{slug}.md").write_text(contents, encoding="utf-8")
+
+    for url, path in downloads:
+        response = requests.get(url, timeout=60)
+        if not response.ok:
+            sys.exit(f"Couldn't download an image for {path.parent.name} ({response.status_code}).")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(response.content)
+
+
 # --- The two jobs -------------------------------------------------------------
 
 
 def sync_timeline():
     rows = query_all(TIMELINE_ID, sorts=[{"property": "Order", "direction": "ascending"}])
     entries = []
+    studies = []  # (slug, file contents)
+    downloads = []  # (image url, where to save it)
 
     for row in rows:
         title = text(row, "Title")
@@ -246,10 +272,22 @@ def sync_timeline():
         if kind not in ("venture", "software"):
             sys.exit(f'Timeline entry "{title}" needs Kind set to Venture or Software in Notion.')
 
+        # slugify() also cleans a hand-typed Slug, since it becomes part of a web address.
+        slug = slugify(text(row, "Slug") or title)
+
+        # The text written inside a row's page is its case study. It's only published once
+        # "Case study ready" is ticked, so a half-written one stays off the site.
+        if row["properties"].get("Case study ready", {}).get("checkbox"):
+            print(f"  case study: {slug}")
+            body = to_markdown(children_of(row["id"]), "work", slug, downloads)
+            if body.strip():
+                studies.append((slug, f"---\ntitle: {json.dumps(title, ensure_ascii=False)}\n---\n\n{body}"))
+            else:
+                print("    note: ticked as ready, but the page is empty, so it was left out")
+
         entries.append(
             {
-                # slugify() also cleans a hand-typed Slug, since it becomes part of a web address.
-                "id": slugify(text(row, "Slug") or title),
+                "id": slug,
                 "kind": kind,
                 "label": select(row, "Label"),
                 "title": title,
@@ -265,6 +303,9 @@ def sync_timeline():
 
     TIMELINE_FILE.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Timeline: {len(entries)} entries -> {TIMELINE_FILE.relative_to(ROOT)}")
+
+    save_pages(WORK_DIR, "work", studies, downloads)
+    print(f"Case studies: {len(studies)} pages, {len(downloads)} images -> {WORK_DIR.relative_to(ROOT)}")
 
 
 def sync_writing():
@@ -283,7 +324,7 @@ def sync_writing():
         if any(slug == taken for taken, _ in posts):
             sys.exit(f'Two posts would both live at /writing/{slug}/. Give one a different Slug in Notion.')
         print(f"  {slug}")
-        body = to_markdown(children_of(row["id"]), slug, downloads)
+        body = to_markdown(children_of(row["id"]), "writing", slug, downloads)
 
         # json.dumps puts quotes around each value, so a colon or apostrophe in a title can't break it.
         front_matter = "\n".join(
@@ -298,22 +339,8 @@ def sync_writing():
         )
         posts.append((slug, front_matter + "\n\n" + body))
 
-    # Step 2: Notion is the source of truth, so start from an empty folder each time.
-    # That way a post deleted in Notion disappears from the site too.
-    for old in WRITING_DIR.glob("*.md"):
-        old.unlink()
-    shutil.rmtree(IMAGES_DIR, ignore_errors=True)
-    WRITING_DIR.mkdir(parents=True, exist_ok=True)
-
-    for slug, contents in posts:
-        (WRITING_DIR / f"{slug}.md").write_text(contents, encoding="utf-8")
-
-    for url, path in downloads:
-        response = requests.get(url, timeout=60)
-        if not response.ok:
-            sys.exit(f"Couldn't download an image for {path.parent.name} ({response.status_code}).")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(response.content)
+    # Step 2: replace what's on disk with what's in Notion.
+    save_pages(WRITING_DIR, "writing", posts, downloads)
 
     print(f"Writing: {len(posts)} posts, {len(downloads)} images -> {WRITING_DIR.relative_to(ROOT)}")
 

@@ -27,7 +27,7 @@ const dated = timeline.some((entry) => when(entry));
       {
         timeline.map((entry) => {
           // Only entries with something to say can be opened.
-          const open = entry.details.length > 0;
+          const open = entry.details.length > 0 || entry.study !== '';
           const Box = open ? 'details' : 'div';
           const Row = open ? 'summary' : 'div';
           return (
@@ -51,6 +51,11 @@ const dated = timeline.some((entry) => when(entry));
                         </dd>
                       </div>
                     ))}
+                    {entry.study && (
+                      <a class="study-link" href={entry.study}>
+                        Read the case study →
+                      </a>
+                    )}
                   </dl>
                 )}
               </Box>
@@ -198,6 +203,15 @@ const dated = timeline.some((entry) => when(entry));
     padding: 20px 22px;
     border-radius: 6px;
     background: var(--paper-deep);
+  }
+
+  .study-link {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1.0625rem;
+    font-weight: 600;
   }
 
   dd a {

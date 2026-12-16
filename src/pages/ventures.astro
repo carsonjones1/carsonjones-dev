@@ -19,7 +19,11 @@ const ventures = timeline.filter((entry) => entry.kind === 'venture');
             <span class="eyebrow">{entry.label}</span>
             <h2>{entry.title}</h2>
             <p>{entry.summary}</p>
-            {entry.details.length > 0 && <a href={`/timeline/#${entry.id}`}>The story →</a>}
+            {entry.study ? (
+              <a href={entry.study}>Read the case study →</a>
+            ) : (
+              entry.details.length > 0 && <a href={`/timeline/#${entry.id}`}>The story →</a>
+            )}
           </li>
         ))
       }

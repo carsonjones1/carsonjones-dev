@@ -1,12 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import Connect from '../components/Connect.astro';
-import timeline from '../data/timeline.json';
+import { timeline } from '../data/timeline.js';
 import { site } from '../data/site.js';
 import { getCollection } from 'astro:content';
 
-// Newest first. (The dot strip below keeps oldest to newest, ending at "what's next".)
-const featured = timeline.filter((entry) => entry.featured).reverse();
+// Newest first, as imported. The dot strip below runs oldest to newest, ending at "what's next".
+const featured = timeline.filter((entry) => entry.featured);
 
 const posts = (await getCollection('writing', (post) => !post.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
@@ -39,7 +39,7 @@ const formatDate = (date: Date) =>
 
       <div class="strip" aria-hidden="true">
         <div class="strip-dots">
-          {timeline.map((entry) => <span class:list={['dot', entry.kind]} title={entry.title} />)}
+          {timeline.toReversed().map((entry) => <span class:list={['dot', entry.kind]} title={entry.title} />)}
           <span class="dot next" title="What's next" />
         </div>
         <div class="strip-legend">
@@ -52,7 +52,7 @@ const formatDate = (date: Date) =>
         {
           featured.map((entry) => (
             <li>
-              <a href={`/timeline/#${entry.id}`}>
+              <a href={entry.study || `/timeline/#${entry.id}`}>
                 <span class="row-text">
                   <span class="row-title">{entry.title}</span>
                   <span class="row-summary">{entry.summary}</span>

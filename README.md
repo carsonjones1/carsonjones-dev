@@ -30,6 +30,7 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 |---|---|
 | Your links (email, LinkedIn, Instagram, résumé) | `src/data/site.js` |
 | Timeline entries, ventures, homepage "Things I've built" | the **Timeline** database in Notion, then `py sync_notion.py` |
+| Case studies | write inside an entry's page in the **Timeline** database, tick **Case study ready**, then `py sync_notion.py` |
 | Blog posts | the **Writing** database in Notion, then `py sync_notion.py` |
 | Colours, fonts, column width | the top of `src/styles/global.css` |
 | Header, navigation, footer | `src/layouts/Base.astro` |
@@ -41,7 +42,7 @@ Anything in `[brackets]` is a placeholder waiting for your words.
 ## Content from Notion
 
 `sync_notion.py` reads the Notion page **Personal Portfolio — Site Content** and rewrites
-`src/data/timeline.json` and everything in `src/content/writing/`. Don't edit those by hand;
+`src/data/timeline.json` and everything in `src/content/writing/` and `src/content/work/`. Don't edit those by hand;
 the next sync overwrites them.
 
 One-time setup:

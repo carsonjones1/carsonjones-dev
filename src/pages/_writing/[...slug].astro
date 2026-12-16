@@ -1,6 +1,7 @@
 ---
 // One page per post. Astro builds a page for every file in src/content/writing.
 import Base from '../../layouts/Base.astro';
+import Prose from '../../components/Prose.astro';
 import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
@@ -25,9 +26,9 @@ const date = post.data.date.toLocaleDateString('en-US', {
       <span class="eyebrow">{post.data.tag} · {date}</span>
       <h1>{post.data.title}</h1>
     </header>
-    <div class="body">
+    <Prose>
       <Content />
-    </div>
+    </Prose>
     <a class="back" href="/writing/">← All writing</a>
   </article>
 </Base>
@@ -50,49 +51,6 @@ const date = post.data.date.toLocaleDateString('en-US', {
     font-size: clamp(1.9rem, 1.4rem + 2vw, 2.5rem);
   }
 
-  /* Styles for the post's own text, which comes from Markdown. */
-  .body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.1em;
-    font-size: 1.125rem;
-    line-height: 1.7;
-    color: var(--ink-soft);
-  }
-
-  .body :global(h2) {
-    margin-top: 0.8em;
-    font-size: 1.5rem;
-    color: var(--ink);
-  }
-
-  .body :global(h3) {
-    margin-top: 0.4em;
-    font-size: 1.25rem;
-    color: var(--ink);
-  }
-
-  .body :global(img) {
-    width: 100%;
-    height: auto;
-    border-radius: 6px;
-  }
-
-  .body :global(blockquote) {
-    margin: 0;
-    padding-left: 20px;
-    border-left: 2px solid var(--accent);
-    font-family: var(--serif);
-    font-style: italic;
-  }
-
-  .body :global(code) {
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--paper-deep);
-    font-size: 0.9em;
-  }
-
   .back {
     font-size: 1rem;
     font-weight: 600;
@@ -101,10 +59,6 @@ const date = post.data.date.toLocaleDateString('en-US', {
   @media (min-width: 720px) {
     .post {
       padding-top: 64px;
-    }
-
-    .body {
-      font-size: 1.25rem;
     }
   }
 </style>

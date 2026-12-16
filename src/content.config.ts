@@ -15,4 +15,11 @@ const writing = defineCollection({
   }),
 });
 
-export const collections = { writing };
+// Case studies: the text written inside a Timeline entry's page in Notion.
+// The file name matches the entry's id, which is how the two are paired up.
+const work = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/work' }),
+  schema: z.object({ title: z.string() }),
+});
+
+export const collections = { writing, work };

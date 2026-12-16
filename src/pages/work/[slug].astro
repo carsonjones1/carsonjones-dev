@@ -1,0 +1,70 @@
+---
+// One page per case study, at /work/<entry id>/.
+import Base from '../../layouts/Base.astro';
+import Prose from '../../components/Prose.astro';
+import { timeline } from '../../data/timeline.js';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const studies = await getCollection('work');
+  // The title, summary and date come from the timeline entry with the same id.
+  return studies.flatMap((study) => {
+    const entry = timeline.find((item) => item.id === study.id);
+    return entry ? [{ params: { slug: entry.id }, props: { entry, study } }] : [];
+  });
+}
+
+const { entry, study } = Astro.props;
+const { Content } = await render(study);
+const when = [entry.month, entry.year].filter(Boolean).join(' ');
+---
+
+<Base title={entry.title} description={entry.summary}>
+  <article class="column study">
+    <header>
+      <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
+        {[entry.label, when].filter(Boolean).join(' · ')}
+      </span>
+      <h1>{entry.title}</h1>
+      <p>{entry.summary}</p>
+    </header>
+    <Prose>
+      <Content />
+    </Prose>
+    <a class="back" href={`/timeline/#${entry.id}`}>← Back to the timeline</a>
+  </article>
+</Base>
+
+<style>
+  .study {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    padding: 40px 0 24px;
+  }
+
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  h1 {
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.5rem);
+  }
+
+  header p {
+    color: var(--muted);
+  }
+
+  .back {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  @media (min-width: 720px) {
+    .study {
+      padding-top: 64px;
+    }
+  }
+</style>
