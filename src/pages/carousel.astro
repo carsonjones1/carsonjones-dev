@@ -1,0 +1,292 @@
+---
+// PROTOTYPE: the timeline as a sideways carousel, one project in focus at a time.
+// Lives at /carousel/ so it can be compared with /timeline/.
+import Base from '../layouts/Base.astro';
+import { timeline } from '../data/timeline.js';
+---
+
+<Base title="Timeline carousel" description="A prototype: Carson's projects, one at a time.">
+  <div class="column page">
+    <h1>Everything I've built</h1>
+
+    <div class="filters" role="group" aria-label="Filter the projects">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="venture" aria-pressed="false">Ventures &amp; leadership</button>
+      <button type="button" data-filter="software" aria-pressed="false">Software</button>
+    </div>
+
+    <!-- data-lenis-prevent: the smooth page scrolling leaves this area alone. -->
+    <div class="track" tabindex="0" role="region" aria-label="Projects, newest first" data-lenis-prevent>
+      {
+        timeline.map((entry) => (
+          <article id={entry.id} class="slide" data-kind={entry.kind}>
+            <div class="card">
+              <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
+                {[[entry.month, entry.year].filter(Boolean).join(' '), entry.label].filter(Boolean).join(' · ')}
+              </span>
+              <h2>{entry.title}</h2>
+              <p class="summary">{entry.summary}</p>
+              {entry.study && (
+                <a class="study" href={entry.study}>
+                  Read more →
+                </a>
+              )}
+              {entry.details.length > 0 && (
+                <details>
+                  <summary>The story</summary>
+                  <dl>
+                    {entry.details.map((detail) => (
+                      <div>
+                        <dt>{detail.label}</dt>
+                        <dd>
+                          {detail.parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="controls">
+      <button type="button" class="prev" aria-label="Newer project">←</button>
+      <div class="position">
+        <span class="count" aria-live="polite"></span>
+        <span class="progress"><span></span></span>
+      </div>
+      <button type="button" class="next" aria-label="Older project">→</button>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const track = document.querySelector<HTMLElement>('.track')!;
+  const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+  const prev = document.querySelector<HTMLButtonElement>('.prev')!;
+  const next = document.querySelector<HTMLButtonElement>('.next')!;
+  const count = document.querySelector<HTMLElement>('.count')!;
+  const bar = document.querySelector<HTMLElement>('.progress span')!;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const shown = () => slides.filter((slide) => !slide.hidden);
+  const current = () => Math.round(track.scrollLeft / track.clientWidth);
+
+  // The further a project is from the middle, the fainter it gets. Because this follows the
+  // scroll position, the fade tracks your finger while you swipe.
+  function paint() {
+    const list = shown();
+    const at = track.scrollLeft / track.clientWidth;
+    list.forEach((slide, i) => {
+      const away = Math.min(Math.abs(i - at), 1);
+      const card = slide.firstElementChild as HTMLElement;
+      card.style.opacity = String(1 - away);
+      card.style.scale = calm ? '1' : String(1 - away * 0.06);
+      // Off-screen projects can't be tabbed into.
+      slide.inert = away > 0.5;
+    });
+    const index = current();
+    count.textContent = `${index + 1} / ${list.length}`;
+    bar.style.width = `${((index + 1) / list.length) * 100}%`;
+    prev.disabled = index <= 0;
+    next.disabled = index >= list.length - 1;
+  }
+
+  function go(index: number, smooth = !calm) {
+    const last = shown().length - 1;
+    track.scrollTo({ left: Math.max(0, Math.min(index, last)) * track.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  track.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+  addEventListener('resize', paint);
+  prev.addEventListener('click', () => go(current() - 1));
+  next.addEventListener('click', () => go(current() + 1));
+
+  track.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    go(current() + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+
+  // A mouse wheel (or trackpad) moves one project per gesture instead of scrolling the page.
+  let busyUntil = 0;
+  track.addEventListener(
+    'wheel',
+    (event) => {
+      const down = Math.abs(event.deltaY) > Math.abs(event.deltaX);
+      const delta = down ? event.deltaY : event.deltaX;
+      if (!delta) return;
+      // Let a long story scroll inside its own card first.
+      const card = (event.target as Element).closest('.card');
+      if (down && card && card.scrollHeight > card.clientHeight) {
+        const atEnd = delta > 0 ? card.scrollTop + card.clientHeight >= card.scrollHeight - 1 : card.scrollTop <= 0;
+        if (!atEnd) return;
+      }
+      const index = current();
+      // At either end, let the page scroll on as usual (down to "Let's connect").
+      if ((delta < 0 && index === 0) || (delta > 0 && index === shown().length - 1)) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (now < busyUntil) {
+        busyUntil = Math.max(busyUntil, now + 150); // a trackpad is still coasting
+        return;
+      }
+      busyUntil = now + 500;
+      go(index + Math.sign(delta));
+    },
+    { passive: false },
+  );
+
+  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-filter]');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+      const choice = button.dataset.filter;
+      for (const slide of slides) slide.hidden = choice !== 'all' && slide.dataset.kind !== choice;
+      go(0, false);
+      paint();
+    });
+  }
+
+  // A link such as /carousel/#gather starts on that project.
+  const wanted = shown().findIndex((slide) => slide.id === decodeURIComponent(location.hash.slice(1)));
+  if (wanted > 0) go(wanted, false);
+  paint();
+</script>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px 0;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
+  }
+
+  .track {
+    display: flex;
+    /* Fills the screen below the header, filters and controls. */
+    height: clamp(300px, 100svh - 400px, 520px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .slide {
+    flex: 0 0 100%;
+    display: flex;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    /* "safe" keeps the top reachable when a card is taller than the space. */
+    justify-content: safe center;
+    gap: 14px;
+    width: 100%;
+    overflow-y: auto;
+    padding: 24px 4px;
+    border-block: 1px solid var(--rule);
+  }
+
+  h2 {
+    font-size: clamp(1.6rem, 1.2rem + 2vw, 2.5rem);
+  }
+
+  .summary {
+    color: var(--muted);
+  }
+
+  .study,
+  summary {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    flex-shrink: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  summary {
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  dl {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 8px 0 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 1.0625rem;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .controls button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+
+  .controls button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .position {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--faint);
+  }
+
+  .progress {
+    width: 100%;
+    height: 3px;
+    background: var(--rule);
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+</style>
