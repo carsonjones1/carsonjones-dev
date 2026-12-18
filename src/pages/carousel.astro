@@ -17,6 +17,8 @@ import { timeline } from '../data/timeline.js';
 
     <!-- data-lenis-prevent: the smooth page scrolling leaves this area alone. -->
     <div class="track" tabindex="0" role="region" aria-label="Projects, newest first" data-lenis-prevent>
+      <div class="reel">
+        <div class="stage">
       {
         timeline.map((entry) => (
           <article id={entry.id} class="slide" data-kind={entry.kind}>
@@ -52,6 +54,8 @@ import { timeline } from '../data/timeline.js';
           </article>
         ))
       }
+        </div>
+      </div>
     </div>
 
     <div class="controls">
@@ -75,19 +79,36 @@ import { timeline } from '../data/timeline.js';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const shown = () => slides.filter((slide) => !slide.hidden);
-  const step = () => shown()[0]?.offsetHeight || 1; // how far one card is from the next
-  const current = () => Math.round(track.scrollTop / step());
+  // How far you scroll to move one card. Much less than a card's height, so a short flick does it.
+  const STEP = 80;
+  const current = () => Math.round(track.scrollTop / STEP);
+
+  // The reel is only as long as it needs to be, with one resting point per card.
+  const reel = track.querySelector<HTMLElement>('.reel')!;
+  function layout() {
+    const length = shown().length;
+    reel.style.height = `calc(100% + ${(length - 1) * STEP}px)`;
+    reel.querySelectorAll('.stop').forEach((stop) => stop.remove());
+    for (let i = 0; i < length; i++) {
+      const stop = document.createElement('span');
+      stop.className = 'stop';
+      stop.style.top = `${i * STEP}px`;
+      reel.append(stop);
+    }
+  }
 
   // The card in the middle is solid. Its neighbours shrink, fade and tuck in behind it. All of
   // this follows the scroll position, so the cards move with your finger.
   function paint() {
     const list = shown();
-    const height = step();
-    const at = track.scrollTop / height;
+    const at = track.scrollTop / STEP;
     list.forEach((slide, i) => {
       const away = i - at; // negative: above the middle, positive: below it
       const far = Math.abs(away);
       const card = slide.firstElementChild as HTMLElement;
+      const height = slide.offsetHeight;
+      slide.style.translate = `0 ${away * height}px`;
+      slide.style.visibility = far >= 2 ? 'hidden' : 'visible';
       const fade = far <= 1 ? 1 - 0.6 * far : Math.max(0, 0.4 * (2 - far));
       card.style.opacity = String(fade);
       card.style.scale = calm ? '1' : String(1 - Math.min(far, 2) * 0.08);
@@ -107,7 +128,7 @@ import { timeline } from '../data/timeline.js';
 
   function go(index: number, smooth = !calm) {
     const last = shown().length - 1;
-    track.scrollTo({ top: Math.max(0, Math.min(index, last)) * step(), behavior: smooth ? 'smooth' : 'instant' });
+    track.scrollTo({ top: Math.max(0, Math.min(index, last)) * STEP, behavior: smooth ? 'smooth' : 'instant' });
   }
 
   track.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
@@ -151,7 +172,7 @@ import { timeline } from '../data/timeline.js';
         busyUntil = Math.max(busyUntil, now + 150); // a trackpad is still coasting
         return;
       }
-      busyUntil = now + 500;
+      busyUntil = now + 300;
       go(index + Math.sign(delta));
     },
     { passive: false },
@@ -163,10 +184,13 @@ import { timeline } from '../data/timeline.js';
       for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
       const choice = button.dataset.filter;
       for (const slide of slides) slide.hidden = choice !== 'all' && slide.dataset.kind !== choice;
+      layout();
       go(0, false);
       paint();
     });
   }
+
+  layout();
 
   // A link such as /carousel/#gather starts on that project.
   const wanted = shown().findIndex((slide) => slide.id === decodeURIComponent(location.hash.slice(1)));
@@ -187,8 +211,6 @@ import { timeline } from '../data/timeline.js';
   }
 
   .track {
-    display: flex;
-    flex-direction: column;
     height: clamp(440px, 100svh - 300px, 620px);
     overflow-x: hidden;
     overflow-y: auto;
@@ -196,20 +218,36 @@ import { timeline } from '../data/timeline.js';
     scrollbar-width: none;
   }
 
-  /* Empty space above and below, so the first and last cards can sit in the middle. */
-  .track::before,
-  .track::after {
-    content: '';
-    flex: 0 0 17%;
+  .reel {
+    position: relative;
+  }
+
+  /* Stays in place while the reel scrolls underneath; the script moves the cards. */
+  .stage {
+    position: sticky;
+    top: 0;
+    height: clamp(440px, 100svh - 300px, 620px);
+    overflow: hidden;
+  }
+
+  /* One invisible resting point for each card. Added by the script, hence :global. */
+  .reel :global(.stop) {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   .slide {
-    position: relative;
-    flex: 0 0 66%;
+    position: absolute;
+    top: 17%;
+    left: 0;
+    right: 0;
+    height: 66%;
     display: flex;
     padding: 0 8px;
-    scroll-snap-align: center;
-    scroll-snap-stop: always;
     cursor: pointer;
   }
 
