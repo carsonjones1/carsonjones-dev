@@ -48,8 +48,11 @@ const inMonths = (entry: { month?: string; year?: string }) =>
                 </a>
               )}
               {entry.details.length > 0 && (
-                <details>
-                  <summary>The story</summary>
+                <>
+                  <button type="button" class="open-story" aria-expanded="false" aria-controls="story">
+                    The story →
+                  </button>
+                  <template>
                   <dl>
                     {entry.details.map((detail) => (
                       <div>
@@ -60,7 +63,8 @@ const inMonths = (entry: { month?: string; year?: string }) =>
                       </div>
                     ))}
                   </dl>
-                </details>
+                  </template>
+                </>
               )}
               </div>
             </div>
@@ -71,6 +75,15 @@ const inMonths = (entry: { month?: string; year?: string }) =>
       </div>
     </div>
 
+    <div class="backdrop"></div>
+    <!-- Beside the cards on a wide screen; a sheet from the bottom on anything narrower. -->
+    <aside id="story" class="story" role="dialog" aria-labelledby="story-title" data-lenis-prevent>
+      <div class="story-head">
+        <h2 id="story-title"></h2>
+        <button type="button" class="close" aria-label="Close the story">×</button>
+      </div>
+      <div class="story-body"></div>
+    </aside>
     </div>
 
     <div class="controls">
@@ -95,6 +108,47 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   const rail = document.querySelector<HTMLElement>('.rail-line')!;
   const marker = rail.querySelector<HTMLElement>('.marker')!;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const page = document.querySelector<HTMLElement>('.page')!;
+  const panel = document.querySelector<HTMLElement>('.story')!;
+  const panelTitle = panel.querySelector<HTMLElement>('h2')!;
+  const panelBody = panel.querySelector<HTMLElement>('.story-body')!;
+  const close = panel.querySelector<HTMLButtonElement>('.close')!;
+
+  // ---- The story panel. ----
+  let telling: HTMLElement | null = null; // the project whose story is showing
+
+  function tell(slide: HTMLElement | null) {
+    const text = slide?.querySelector('template');
+    telling?.querySelector('.open-story')?.setAttribute('aria-expanded', 'false');
+    telling = text ? slide : null;
+    page.classList.toggle('has-story', !!telling);
+    if (!telling) return; // the old text stays while the panel slides away
+    telling.querySelector('.open-story')!.setAttribute('aria-expanded', 'true');
+    panelTitle.textContent = telling.querySelector('h2')!.textContent;
+    panelBody.replaceChildren(text!.content.cloneNode(true));
+    panelBody.scrollTop = 0;
+  }
+
+  function shut() {
+    const button = telling?.querySelector<HTMLButtonElement>('.open-story');
+    tell(null);
+    button?.focus({ preventScroll: true });
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.open-story')) {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const slide = button.closest<HTMLElement>('.slide')!;
+      if (slide === telling) return shut();
+      tell(slide);
+      close.focus({ preventScroll: true });
+    });
+  }
+  close.addEventListener('click', shut);
+  document.querySelector('.backdrop')!.addEventListener('click', shut);
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && telling) shut();
+  });
 
   // Feel. STEP: how far you scroll to move one card. EASE: how much of the remaining distance
   // the cards cover each frame. Keep it high enough that they stop when your scrolling does.
@@ -163,10 +217,11 @@ const inMonths = (entry: { month?: string; year?: string }) =>
       slide.style.zIndex = String(100 - Math.round(far * 10));
       const inner = card.firstElementChild as HTMLElement;
       inner.inert = far > 0.5;
-      // A story left open closes once its card leaves the middle.
-      if (far > 0.9) inner.querySelector('details')?.removeAttribute('open');
     });
     paintRail();
+    // An open story follows the card in the middle.
+    const middle = shown()[Math.round(clamp(target()))];
+    if (telling && middle !== telling) tell(middle);
     const index = Math.round(clamp(target()));
     count.textContent = `${index + 1} / ${shown().length}`;
     bar.style.width = `${((index + 1) / shown().length) * 100}%`;
@@ -255,6 +310,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     button.addEventListener('click', () => {
       for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
       const choice = button.dataset.filter;
+      tell(null);
       for (const slide of slides) slide.hidden = choice !== 'all' && slide.dataset.kind !== choice;
       layout();
       go(0);
@@ -285,6 +341,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   }
 
   .stack {
+    position: relative;
     display: flex;
     gap: 6px;
   }
@@ -456,7 +513,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   }
 
   .study,
-  summary {
+  .open-story {
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
@@ -466,9 +523,113 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     font-weight: 600;
   }
 
-  summary {
+  .open-story {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
     color: var(--accent);
     cursor: pointer;
+  }
+
+  /* Narrow screens: a sheet that slides up over a dimmed page. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    background: rgb(42 35 32 / 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s, visibility 0.35s;
+  }
+
+  .story {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    max-height: 78svh;
+    padding: 16px var(--gutter) 0;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    background: #fffefc;
+    box-shadow: 0 -10px 34px rgb(42 35 32 / 0.2);
+    translate: 0 105%;
+    visibility: hidden;
+    transition: translate 0.4s ease, opacity 0.4s ease, visibility 0.4s;
+  }
+
+  .story-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .story-head h2 {
+    font-size: 1.35rem;
+    padding-top: 6px;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+
+  .story-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 12px 24px 0;
+  }
+
+  .has-story .story,
+  .has-story .backdrop {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* Wide screens: everything slides left and the story opens beside the cards. */
+  @media (min-width: 1240px) {
+    :global(html) {
+      overflow-x: clip;
+    }
+
+    .page {
+      transition: translate 0.45s ease;
+    }
+
+    .page.has-story {
+      translate: -216px 0;
+    }
+
+    .backdrop {
+      display: none;
+    }
+
+    .story {
+      position: absolute;
+      inset: 0 auto 0 calc(100% + 32px);
+      width: 400px;
+      max-height: none;
+      padding: 20px 22px 0;
+      border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+      border-radius: 14px;
+      box-shadow: 0 14px 34px rgb(42 35 32 / 0.16);
+      opacity: 0;
+      translate: 40px 0;
+    }
   }
 
   dl {
