@@ -325,7 +325,6 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     for (const other of slides) {
       const picked = other === slide;
       other.querySelector<HTMLElement>('.card')!.style.viewTransitionName = picked ? 'study-card' : '';
-      other.querySelector<HTMLElement>('h2')!.style.viewTransitionName = picked ? 'study-title' : '';
     }
   }
   for (const link of document.querySelectorAll<HTMLAnchorElement>('.study')) {
@@ -525,7 +524,6 @@ const inMonths = (entry: { month?: string; year?: string }) =>
 
   h2 {
     font-size: clamp(1.4rem, 1.1rem + 1.6vw, 2.25rem);
-    width: fit-content;
   }
 
   .summary {

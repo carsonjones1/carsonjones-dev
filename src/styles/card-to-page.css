@@ -11,16 +11,30 @@
   view-transition-name: site-header;
 }
 
-::view-transition-group(study-card),
-::view-transition-group(study-title) {
+::view-transition-group(study-card) {
   animation-duration: 0.55s;
   animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
+/* Only the box changes size. Its picture is never stretched, so the text can't warp. */
 ::view-transition-old(study-card),
 ::view-transition-new(study-card) {
+  width: 100%;
   height: 100%;
+  object-fit: none;
+  object-position: left top;
+  mix-blend-mode: normal;
   border-radius: 14px;
+}
+
+/* Whatever was there goes almost at once... */
+::view-transition-old(study-card) {
+  animation: 0.1s linear both study-leave;
+}
+
+/* ...and on the way back, the card's text returns once the box is nearly its size. */
+::view-transition-new(study-card) {
+  animation: 0.2s ease 0.3s both study-fade-in;
 }
 
 /* The page's text arrives once the card has mostly opened. */
@@ -29,7 +43,13 @@
 }
 
 ::view-transition-old(study-content):only-child {
-  animation: 0.15s ease both study-leave;
+  animation: 0.1s linear both study-leave;
+}
+
+@keyframes study-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes study-arrive {
