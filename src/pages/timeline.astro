@@ -27,7 +27,7 @@ const dated = timeline.some((entry) => when(entry));
       {
         timeline.map((entry) => {
           // Only entries with something to say can be opened.
-          const open = entry.details.length > 0 || entry.study !== '';
+          const open = entry.details.length > 0;
           const Box = open ? 'details' : 'div';
           const Row = open ? 'summary' : 'div';
           return (
@@ -51,14 +51,15 @@ const dated = timeline.some((entry) => when(entry));
                         </dd>
                       </div>
                     ))}
-                    {entry.study && (
-                      <a class="study-link" href={entry.study}>
-                        Read more →
-                      </a>
-                    )}
                   </dl>
                 )}
               </Box>
+              {/* Outside the expanding box, so it shows whether the entry is open or closed. */}
+              {entry.study && (
+                <a class="study-link" href={entry.study} aria-label={`Read more about ${entry.title}`}>
+                  Read more →
+                </a>
+              )}
             </li>
           );
         })
@@ -206,12 +207,17 @@ const dated = timeline.some((entry) => when(entry));
   }
 
   .study-link {
-    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
     font-size: 1.0625rem;
     font-weight: 600;
+    margin: -12px 0 8px;
+  }
+
+  /* When the entry is open, give the link some room under the details box. */
+  details[open] + .study-link {
+    margin-top: -16px;
   }
 
   dd a {
@@ -271,7 +277,9 @@ const dated = timeline.some((entry) => when(entry));
       font-size: 1.0625rem;
     }
 
-    .dated dl {
+    /* Line up with the text, past the date column. */
+    .dated dl,
+    .dated .study-link {
       margin-left: 130px;
     }
   }
