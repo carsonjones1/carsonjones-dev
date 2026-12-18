@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Prose from '../../components/Prose.astro';
 import { timeline } from '../../data/timeline.js';
 import { getCollection, render } from 'astro:content';
+import '../../styles/card-to-page.css';
 
 export async function getStaticPaths() {
   const studies = await getCollection('work');
@@ -20,6 +21,8 @@ const when = [entry.month, entry.year].filter(Boolean).join(' ');
 ---
 
 <Base title={entry.title} description={entry.summary}>
+  <!-- What the card grows into. -->
+  <div class="sheet" aria-hidden="true"></div>
   <article class="column study">
     <header>
       <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
@@ -35,7 +38,31 @@ const when = [entry.month, entry.year].filter(Boolean).join(' ');
   </article>
 </Base>
 
+<script>
+  // Arrived from the timeline: "Back" returns to the same view and project.
+  const back = document.querySelector<HTMLAnchorElement>('.back')!;
+  if (document.referrer && new URL(document.referrer).pathname === '/timeline/') {
+    back.addEventListener('click', (event) => {
+      if (history.length < 2) return;
+      event.preventDefault();
+      history.back();
+    });
+  }
+</script>
+
 <style>
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--paper);
+    view-transition-name: study-card;
+  }
+
+  .study {
+    view-transition-name: study-content;
+  }
+
   .study {
     display: flex;
     flex-direction: column;
