@@ -211,13 +211,13 @@
     "id": "ntf-onboarding",
     "kind": "software",
     "label": "Operations",
-    "title": "Nourish to Flourish onboarding automation",
-    "summary": "Automatic onboarding for every new Nourish to Flourish patient, from sign-up to their own portal.",
-    "month": "November",
+    "title": "Nourish to Flourish portal accounts",
+    "summary": "One Excel checkbox creates a participant's portal account and sends the welcome email, saving about 5 hours a month.",
+    "month": "December",
     "year": "2026",
     "featured": false,
-    "missing": "Every new patient was onboarded by hand, from the welcome email to setting up their portal access.",
-    "built": "When someone signs up for Nourish to Flourish, their information goes into a master repository automatically. The repository updates Mailchimp, which sends an introduction email, and a Wix account is created so the patient has their own portal. A series of emails then walks them through the program step by step. Saves about 4 hours a week.",
+    "missing": "Setting up each participant's portal account and welcome email involved two other people besides the person running the program, with manual handoffs between them.",
+    "built": "A checkbox in the program's Excel directory triggers an Azure Logic App that checks the table every 5 minutes through SharePoint and Excel Online. For each ticked row it calls a Wix Velo HTTP function, which creates the member, assigns the Nourish To Flourish role and sends my custom password-setup email through a Wix automation. The Logic App writes a timestamp back to the row and flags anyone who already had an account instead of emailing them twice. It runs on Azure's Consumption plan for roughly $2 to $3 a month with a $5 budget alert, so it works from any device with no Power Automate Premium license.",
     "differently": ""
   }
 ]
