@@ -3,6 +3,11 @@
 // Lives at /carousel/ so it can be compared with /timeline/.
 import Base from '../layouts/Base.astro';
 import { timeline } from '../data/timeline.js';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// A date as a number of months, for placing it on the date line. 0 means no year given.
+const inMonths = (entry: { month?: string; year?: string }) =>
+  Number(entry.year) ? Number(entry.year) * 12 + Math.max(0, MONTHS.indexOf(entry.month ?? '')) : 0;
 ---
 
 <Base title="Timeline carousel" description="A prototype: Carson's projects, one at a time.">
@@ -15,13 +20,21 @@ import { timeline } from '../data/timeline.js';
       <button type="button" data-filter="software" aria-pressed="false">Software</button>
     </div>
 
+    <div class="stack">
+    <div class="rail" aria-hidden="true">
+      <span class="cap">Today</span>
+      <div class="rail-line">
+        <span class="marker"></span>
+      </div>
+    </div>
+
     <!-- data-lenis-prevent: the smooth page scrolling leaves this area alone. -->
     <div class="track" tabindex="0" role="region" aria-label="Projects, newest first" data-lenis-prevent>
       <div class="reel">
         <div class="stage">
       {
         timeline.map((entry) => (
-          <article id={entry.id} class="slide" data-kind={entry.kind}>
+          <article id={entry.id} class="slide" data-kind={entry.kind} data-months={inMonths(entry)}>
             <div class="card">
               <div class="inner">
               <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
@@ -58,6 +71,8 @@ import { timeline } from '../data/timeline.js';
       </div>
     </div>
 
+    </div>
+
     <div class="controls">
       <button type="button" class="prev" aria-label="Newer project">↑</button>
       <div class="position">
@@ -71,25 +86,117 @@ import { timeline } from '../data/timeline.js';
 
 <script>
   const track = document.querySelector<HTMLElement>('.track')!;
+  const reel = track.querySelector<HTMLElement>('.reel')!;
   const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
   const prev = document.querySelector<HTMLButtonElement>('.prev')!;
   const next = document.querySelector<HTMLButtonElement>('.next')!;
   const count = document.querySelector<HTMLElement>('.count')!;
   const bar = document.querySelector<HTMLElement>('.progress span')!;
+  const rail = document.querySelector<HTMLElement>('.rail-line')!;
+  const marker = rail.querySelector<HTMLElement>('.marker')!;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Feel. STEP: how far you scroll to move one card. EASE: how much of the remaining distance
+  // the cards cover each frame; lower is slower and floatier.
+  const STEP = 100;
+  const EASE = 0.1;
+
   const shown = () => slides.filter((slide) => !slide.hidden);
-  // How far you scroll to move one card. Much less than a card's height, so a short flick does it.
-  const STEP = 80;
-  const current = () => Math.round(track.scrollTop / STEP);
+  const last = () => shown().length - 1;
+  const clamp = (n: number) => Math.max(0, Math.min(n, last()));
+  // "target" is where the scroll is; "at" is where the cards are, gliding after it.
+  const target = () => track.scrollTop / STEP;
+  let at = 0;
+
+  // ---- The date line: today at the top, the oldest project at the bottom. ----
+  // Dates are counted in months, e.g. 2026 * 12 + 9 is October 2026.
+  const months = (slide: HTMLElement) => Number(slide.dataset.months);
+  const now = new Date();
+  const today = now.getFullYear() * 12 + now.getMonth() + now.getDate() / 31;
+  const oldest = Math.min(...slides.map(months).filter(Boolean), today - 1);
+  const height = (when: number) => `${(Math.max(0, today - when) / (today - oldest)) * 100}%`;
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function mark(className: string, when: number, text = '') {
+    const el = document.createElement('span');
+    el.className = className;
+    el.textContent = text;
+    el.style.top = height(when);
+    rail.append(el);
+    return el;
+  }
+  for (let month = Math.ceil(oldest); month <= today; month++) {
+    if (month % 12 === 0) mark('year', month, String(month / 12));
+    else mark('tick', month);
+  }
+  const dots = new Map(slides.map((slide) => [slide, mark(`pin ${slide.dataset.kind}`, months(slide) || oldest)]));
+
+  function paintRail() {
+    const list = shown();
+    const low = list[Math.floor(clamp(at))];
+    const high = list[Math.ceil(clamp(at))];
+    const part = clamp(at) - Math.floor(clamp(at));
+    // Between two cards the marker sits between their dates, so it moves smoothly.
+    const when = (months(low) || oldest) * (1 - part) + (months(high) || oldest) * part;
+    marker.style.top = height(when);
+    const nearest = months(list[Math.round(clamp(at))]);
+    marker.textContent = nearest ? `${names[nearest % 12]} ${Math.floor(nearest / 12)}` : '';
+    for (const [slide, dot] of dots) {
+      dot.hidden = slide.hidden;
+      dot.classList.toggle('is-current', slide === list[Math.round(clamp(at))]);
+    }
+  }
+
+  // ---- The cards. ----
+  // The card in the middle is solid; its neighbours shrink, fade and tuck in behind it.
+  function paint() {
+    shown().forEach((slide, i) => {
+      const away = i - at; // negative: above the middle, positive: below it
+      const far = Math.abs(away);
+      const card = slide.firstElementChild as HTMLElement;
+      const size = slide.offsetHeight;
+      slide.style.translate = `0 ${away * size}px`;
+      slide.style.visibility = far >= 2 ? 'hidden' : 'visible';
+      card.style.opacity = String(far <= 1 ? 1 - 0.6 * far : Math.max(0, 0.4 * (2 - far)));
+      card.style.scale = calm ? '1' : String(1 - Math.min(far, 2) * 0.08);
+      card.style.translate = calm ? '0' : `0 ${-Math.max(-1, Math.min(away, 1)) * size * 0.09}px`;
+      slide.style.zIndex = String(100 - Math.round(far * 10));
+      const inner = card.firstElementChild as HTMLElement;
+      inner.inert = far > 0.5;
+      // A story left open closes once its card leaves the middle.
+      if (far > 0.9) inner.querySelector('details')?.removeAttribute('open');
+    });
+    paintRail();
+    const index = Math.round(clamp(target()));
+    count.textContent = `${index + 1} / ${shown().length}`;
+    bar.style.width = `${((index + 1) / shown().length) * 100}%`;
+    prev.disabled = index <= 0;
+    next.disabled = index >= last();
+  }
+
+  let frame = 0;
+  let before = 0;
+  function glide(time: number) {
+    const passed = before ? Math.min(time - before, 50) : 16.7;
+    before = time;
+    const goal = target();
+    at = calm ? goal : at + (goal - at) * (1 - Math.pow(1 - EASE, passed / 16.7));
+    const done = Math.abs(goal - at) < 0.002;
+    if (done) at = goal;
+    paint();
+    frame = done ? 0 : requestAnimationFrame(glide);
+    if (done) before = 0;
+  }
+  const wake = () => (frame ||= requestAnimationFrame(glide));
+
+  // Jumps the scroll position; the cards then glide there.
+  const go = (index: number) => track.scrollTo({ top: clamp(index) * STEP, behavior: 'instant' });
 
   // The reel is only as long as it needs to be, with one resting point per card.
-  const reel = track.querySelector<HTMLElement>('.reel')!;
   function layout() {
-    const length = shown().length;
-    reel.style.height = `calc(100% + ${(length - 1) * STEP}px)`;
+    reel.style.height = `calc(100% + ${last() * STEP}px)`;
     reel.querySelectorAll('.stop').forEach((stop) => stop.remove());
-    for (let i = 0; i < length; i++) {
+    for (let i = 0; i <= last(); i++) {
       const stop = document.createElement('span');
       stop.className = 'stop';
       stop.style.top = `${i * STEP}px`;
@@ -97,65 +204,33 @@ import { timeline } from '../data/timeline.js';
     }
   }
 
-  // The card in the middle is solid. Its neighbours shrink, fade and tuck in behind it. All of
-  // this follows the scroll position, so the cards move with your finger.
-  function paint() {
-    const list = shown();
-    const at = track.scrollTop / STEP;
-    list.forEach((slide, i) => {
-      const away = i - at; // negative: above the middle, positive: below it
-      const far = Math.abs(away);
-      const card = slide.firstElementChild as HTMLElement;
-      const height = slide.offsetHeight;
-      slide.style.translate = `0 ${away * height}px`;
-      slide.style.visibility = far >= 2 ? 'hidden' : 'visible';
-      const fade = far <= 1 ? 1 - 0.6 * far : Math.max(0, 0.4 * (2 - far));
-      card.style.opacity = String(fade);
-      card.style.scale = calm ? '1' : String(1 - Math.min(far, 2) * 0.08);
-      card.style.translate = calm ? '0' : `0 ${-Math.max(-1, Math.min(away, 1)) * height * 0.09}px`;
-      slide.style.zIndex = String(100 - Math.round(far * 10));
-      const inner = card.firstElementChild as HTMLElement;
-      inner.inert = far > 0.5;
-      // A story left open closes once its card leaves the middle.
-      if (far > 0.9) inner.querySelector('details')?.removeAttribute('open');
-    });
-    const index = current();
-    count.textContent = `${index + 1} / ${list.length}`;
-    bar.style.width = `${((index + 1) / list.length) * 100}%`;
-    prev.disabled = index <= 0;
-    next.disabled = index >= list.length - 1;
-  }
-
-  function go(index: number, smooth = !calm) {
-    const last = shown().length - 1;
-    track.scrollTo({ top: Math.max(0, Math.min(index, last)) * STEP, behavior: smooth ? 'smooth' : 'instant' });
-  }
-
-  track.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+  track.addEventListener('scroll', wake, { passive: true });
   addEventListener('resize', paint);
-  prev.addEventListener('click', () => go(current() - 1));
-  next.addEventListener('click', () => go(current() + 1));
+  prev.addEventListener('click', () => go(Math.round(target()) - 1));
+  next.addEventListener('click', () => go(Math.round(target()) + 1));
 
   track.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
-    go(current() + (event.key === 'ArrowDown' ? 1 : -1));
+    go(Math.round(target()) + (event.key === 'ArrowDown' ? 1 : -1));
   });
 
   // Tapping a faded card brings it to the middle.
   for (const slide of slides) {
     slide.addEventListener('click', () => {
       const index = shown().indexOf(slide);
-      if (index !== current()) go(index);
+      if (index !== Math.round(target())) go(index);
     });
   }
 
-  // A mouse wheel (or trackpad) moves one project per gesture instead of scrolling the page.
-  let busyUntil = 0;
+  // Mouse wheel and trackpad: the distance adds up, so a fast spin travels several cards.
+  // (Touch screens use the browser's own scrolling, where a fast flick does the same.)
+  let aim = 0;
+  let lastWheel = 0;
   track.addEventListener(
     'wheel',
     (event) => {
-      const delta = event.deltaY;
+      const delta = event.deltaY * (event.deltaMode === 1 ? 33 : 1); // some browsers count lines
       if (!delta) return;
       // Let a long story scroll inside its own card first.
       const inner = (event.target as Element).closest('.inner:not([inert])');
@@ -163,17 +238,14 @@ import { timeline } from '../data/timeline.js';
         const atEnd = delta > 0 ? inner.scrollTop + inner.clientHeight >= inner.scrollHeight - 1 : inner.scrollTop <= 0;
         if (!atEnd) return;
       }
-      const index = current();
+      // After a pause, start counting again from the card that's showing.
+      if (performance.now() - lastWheel > 250) aim = Math.round(target());
       // At either end, let the page scroll on as usual (down to "Let's connect").
-      if ((delta < 0 && index === 0) || (delta > 0 && index === shown().length - 1)) return;
+      if ((delta < 0 && aim <= 0) || (delta > 0 && aim >= last())) return;
       event.preventDefault();
-      const now = performance.now();
-      if (now < busyUntil) {
-        busyUntil = Math.max(busyUntil, now + 150); // a trackpad is still coasting
-        return;
-      }
-      busyUntil = now + 300;
-      go(index + Math.sign(delta));
+      lastWheel = performance.now();
+      aim = clamp(aim + delta / 100);
+      go(Math.round(aim));
     },
     { passive: false },
   );
@@ -185,7 +257,8 @@ import { timeline } from '../data/timeline.js';
       const choice = button.dataset.filter;
       for (const slide of slides) slide.hidden = choice !== 'all' && slide.dataset.kind !== choice;
       layout();
-      go(0, false);
+      go(0);
+      at = 0;
       paint();
     });
   }
@@ -194,7 +267,8 @@ import { timeline } from '../data/timeline.js';
 
   // A link such as /carousel/#gather starts on that project.
   const wanted = shown().findIndex((slide) => slide.id === decodeURIComponent(location.hash.slice(1)));
-  if (wanted > 0) go(wanted, false);
+  if (wanted > 0) go(wanted);
+  at = target();
   paint();
 </script>
 
@@ -210,7 +284,101 @@ import { timeline } from '../data/timeline.js';
     font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
   }
 
+  .stack {
+    display: flex;
+    gap: 6px;
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 64px;
+    flex-shrink: 0;
+    height: clamp(440px, 100svh - 300px, 620px);
+    padding-bottom: 8px;
+    font-size: 0.75rem;
+    color: var(--faint);
+  }
+
+  .cap {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .rail-line {
+    position: relative;
+    flex: 1;
+    border-left: 1px solid var(--rule-strong);
+    margin-left: 5px;
+  }
+
+  /* Everything on the line is placed by the script, hence :global. */
+  .rail-line :global(.tick),
+  .rail-line :global(.year),
+  .rail-line :global(.pin) {
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  .rail-line :global(.tick) {
+    left: -1px;
+    width: 5px;
+    height: 1px;
+    background: var(--rule-strong);
+  }
+
+  .rail-line :global(.year) {
+    left: 12px;
+    font-weight: 600;
+  }
+
+  .rail-line :global(.year)::before {
+    content: '';
+    position: absolute;
+    left: -13px;
+    top: 50%;
+    width: 9px;
+    height: 1px;
+    background: var(--faint);
+  }
+
+  .rail-line :global(.pin) {
+    left: -4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .rail-line :global(.pin.software) {
+    background: var(--accent);
+  }
+
+  .rail-line :global(.pin.is-current) {
+    left: -6px;
+    width: 11px;
+    height: 11px;
+  }
+
+  /* The month and year you're looking at, riding along the line. */
+  .marker {
+    position: absolute;
+    left: 8px;
+    z-index: 2;
+    translate: 0 -50%;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--paper);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
   .track {
+    flex: 1;
+    min-width: 0;
     height: clamp(440px, 100svh - 300px, 620px);
     overflow-x: hidden;
     overflow-y: auto;
@@ -237,7 +405,6 @@ import { timeline } from '../data/timeline.js';
     width: 1px;
     height: 1px;
     scroll-snap-align: start;
-    scroll-snap-stop: always;
   }
 
   .slide {
