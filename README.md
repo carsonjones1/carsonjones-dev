@@ -33,6 +33,7 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 | Timeline order | each entry's **Month** and **Year** (within a month, the newest Notion entry shows first) |
 | Hide or show an entry | untick or tick **Visible** on its Timeline row, then `py sync_notion.py` |
 | Case studies | write inside an entry's page in the **Timeline** database, tick **Case study ready**, then `py sync_notion.py` |
+| Read time | type the minutes in **Read time** on the Timeline row, or leave it blank to have it estimated |
 | Blog posts | the **Writing** database in Notion, then `py sync_notion.py` |
 | Colours, fonts, column width | the top of `src/styles/global.css` |
 | Header, navigation, footer | `src/layouts/Base.astro` |

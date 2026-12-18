@@ -1,0 +1,133 @@
+---
+import Base from '../layouts/Base.astro';
+import { caseStudies } from '../data/studies.js';
+
+const studies = await caseStudies();
+---
+
+<Base title="Case Studies" description="The longer write-ups behind some of the projects Carson Jones has built.">
+  <div class="column page">
+    <section class="intro">
+      <h1>Case studies</h1>
+      <p>The longer story behind some of my projects: what was missing, what I built and how it turned out.</p>
+    </section>
+
+    {studies.length === 0 && <p class="empty">Nothing written up yet.</p>}
+    <ul class="list">
+      {
+        studies.map((entry) => (
+          <li>
+            <a class="module" href={entry.study}>
+              <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
+                {[entry.label, [entry.month, entry.year].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}
+              </span>
+              <span class="title">{entry.title}</span>
+              <span class="summary">{entry.summary}</span>
+              <span class="foot">
+                <span class="time">{entry.minutes} min read</span>
+                <span class="go">Read more →</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 40px 0 24px;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  h1 {
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.5rem);
+  }
+
+  .intro p,
+  .empty {
+    color: var(--muted);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .module {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+    border-radius: 14px;
+    background: #fffefc;
+    color: var(--ink);
+    box-shadow: 0 8px 22px rgb(42 35 32 / 0.12);
+    transition:
+      translate 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .module:hover {
+    color: var(--ink);
+    text-decoration: none;
+    translate: 0 -4px;
+    box-shadow: 0 16px 32px rgb(42 35 32 / 0.2);
+  }
+
+  .title {
+    font-family: var(--serif);
+    font-size: clamp(1.35rem, 1.15rem + 1vw, 1.75rem);
+    line-height: 1.28;
+  }
+
+  .summary {
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-size: 1rem;
+  }
+
+  .time {
+    color: var(--faint);
+  }
+
+  .go {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (min-width: 720px) {
+    .page {
+      padding-top: 64px;
+      gap: 36px;
+    }
+
+    .module {
+      padding: 30px 32px;
+    }
+  }
+</style>

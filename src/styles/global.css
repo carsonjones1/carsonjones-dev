@@ -114,6 +114,21 @@ p {
   white-space: nowrap;
 }
 
+/* Narrow phones: a long heading and its link still fit side by side. */
+@media (max-width: 439px) {
+  .section-head {
+    gap: 12px;
+  }
+
+  .section-head h2 {
+    font-size: 1.3rem;
+  }
+
+  .section-head a {
+    font-size: 0.875rem;
+  }
+}
+
 /* Pill buttons used to filter lists. */
 .filters {
   display: flex;

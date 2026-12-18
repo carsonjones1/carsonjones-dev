@@ -3,11 +3,12 @@ import Base from '../layouts/Base.astro';
 import { timeline } from '../data/timeline.js';
 import { site } from '../data/site.js';
 import { getCollection } from 'astro:content';
+import { caseStudies } from '../data/studies.js';
 
 // "Recent projects" is whatever has Featured ticked in Notion, newest first.
 const featured = timeline.filter((entry) => entry.featured);
 // The big "Read more" block is the newest project with a case study; any others are listed under it.
-const [study, ...moreStudies] = timeline.filter((entry) => entry.study);
+const [study, ...moreStudies] = await caseStudies();
 
 const posts = (await getCollection('writing', (post) => !post.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
@@ -63,9 +64,10 @@ const formatDate = (date: Date) =>
       <section>
         <div class="section-head">
           <h2>Featured case study</h2>
+          <a href="/case-studies/">All case studies →</a>
         </div>
         <a class="feature" href={study.study} data-rise>
-          <span class="feature-label">{[study.label, [study.month, study.year].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</span>
+          <span class="feature-label">{[study.label, [study.month, study.year].filter(Boolean).join(' '), `${study.minutes} min read`].filter(Boolean).join(' · ')}</span>
           <span class="feature-title">{study.title}</span>
           <span class="feature-summary">{study.summary}</span>
           <span class="feature-button">Read more →</span>

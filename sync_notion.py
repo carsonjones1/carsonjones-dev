@@ -359,6 +359,8 @@ def sync_timeline():
                 "month": select(row, "Month"),
                 "year": text(row, "Year"),
                 "featured": checkbox(row, "Featured"),
+                # Minutes, for case studies. Blank means the site estimates it from the length.
+                "readTime": row["properties"].get("Read time", {}).get("number"),
                 "missing": linked_text(row, "What was missing"),
                 "built": linked_text(row, "What I built"),
                 "differently": linked_text(row, "What I'd do differently"),

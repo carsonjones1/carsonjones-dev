@@ -25,6 +25,7 @@ const nameParts = site.name.split(' ').map((word, i, words) => ({
 const nav = [
   { href: '/timeline/', label: 'Timeline' },
   { href: '/ventures/', label: 'Ventures' },
+  { href: '/case-studies/', label: 'Case Studies' },
   ...(site.showWriting ? [{ href: '/writing/', label: 'Writing' }] : []),
 ];
 ---
@@ -265,6 +266,15 @@ const nav = [
 
   nav .nav-cta {
     color: var(--accent);
+  }
+
+  /* Narrow phones: keep all the links on one row. */
+  @media (max-width: 439px) {
+    nav {
+      justify-content: space-between;
+      gap: 0 8px;
+      font-size: clamp(0.8125rem, 4vw, 0.9375rem);
+    }
   }
 
   .site-footer {
