@@ -3,6 +3,7 @@
 // Lives at /carousel/ so it can be compared with /timeline/.
 import Base from '../layouts/Base.astro';
 import { timeline } from '../data/timeline.js';
+import '../styles/card-to-page.css';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // A date as a number of months, for placing it on the date line. 0 means no year given.
@@ -319,11 +320,29 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     });
   }
 
+  // ---- "Read more": this card grows into its page (and shrinks back on return). ----
+  function choose(slide: HTMLElement) {
+    for (const other of slides) {
+      const picked = other === slide;
+      other.querySelector<HTMLElement>('.card')!.style.viewTransitionName = picked ? 'study-card' : '';
+      other.querySelector<HTMLElement>('h2')!.style.viewTransitionName = picked ? 'study-title' : '';
+    }
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.study')) {
+    link.addEventListener('click', () => {
+      const slide = link.closest<HTMLElement>('.slide')!;
+      tell(null);
+      choose(slide);
+      history.replaceState(history.state, '', `#${slide.id}`); // so Back lands here
+    });
+  }
+
   layout();
 
   // A link such as /carousel/#gather starts on that project.
   const wanted = shown().findIndex((slide) => slide.id === decodeURIComponent(location.hash.slice(1)));
   if (wanted > 0) go(wanted);
+  if (wanted >= 0) choose(shown()[wanted]);
   at = target();
   paint();
 </script>
@@ -506,6 +525,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
 
   h2 {
     font-size: clamp(1.4rem, 1.1rem + 1.6vw, 2.25rem);
+    width: fit-content;
   }
 
   .summary {

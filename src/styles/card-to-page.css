@@ -1,0 +1,46 @@
+/* PROTOTYPE: "Read more" grows the card into its case study page, and Back shrinks it again.
+   Both pages import this. Browsers without page transitions just change page as usual. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* The header stays put, above the growing card. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(study-card),
+::view-transition-group(study-title) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+::view-transition-old(study-card),
+::view-transition-new(study-card) {
+  height: 100%;
+  border-radius: 14px;
+}
+
+/* The page's text arrives once the card has mostly opened. */
+::view-transition-new(study-content):only-child {
+  animation: 0.35s ease 0.3s both study-arrive;
+}
+
+::view-transition-old(study-content):only-child {
+  animation: 0.15s ease both study-leave;
+}
+
+@keyframes study-arrive {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@keyframes study-leave {
+  to {
+    opacity: 0;
+  }
+}
