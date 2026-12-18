@@ -4,8 +4,10 @@ import { timeline } from '../data/timeline.js';
 import { site } from '../data/site.js';
 import { getCollection } from 'astro:content';
 
-// Newest first, as imported. The dot strip below runs oldest to newest, ending at "what's next".
+// "Recent projects" is whatever has Featured ticked in Notion, newest first.
 const featured = timeline.filter((entry) => entry.featured);
+// The big "Read more" block is the newest project with a case study; any others are listed under it.
+const [study, ...moreStudies] = timeline.filter((entry) => entry.study);
 
 const posts = (await getCollection('writing', (post) => !post.data.draft))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
@@ -32,37 +34,53 @@ const formatDate = (date: Date) =>
 
     <section>
       <div class="section-head">
-        <h2>Things I've built</h2>
-        <a href="/timeline/">Full timeline →</a>
+        <h2>Recent projects</h2>
+        <a href="/timeline/">All projects →</a>
       </div>
 
-      <div class="strip" aria-hidden="true">
-        <div class="strip-dots">
-          {timeline.toReversed().map((entry) => <span class:list={['dot', entry.kind]} title={entry.title} />)}
-          <span class="dot next" title="What's next" />
-        </div>
-        <div class="strip-legend">
-          <span><span class="key venture"></span>Ventures &amp; leadership</span>
-          <span><span class="key software"></span>Software</span>
-        </div>
-      </div>
-
-      <ul class="rows">
+      <ul class="tiles">
         {
           featured.map((entry) => (
-            <li>
-              <a href={entry.study || `/timeline/#${entry.id}`}>
-                <span class="row-text">
-                  <span class="row-title">{entry.title}</span>
-                  <span class="row-summary">{entry.summary}</span>
-                </span>
-                <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>{entry.label}</span>
+            <li data-rise>
+              <a class="tile" href={entry.study || `/timeline/#${entry.id}`}>
+                {entry.year && (
+                  <span class="tile-year" aria-hidden="true">
+                    ’{entry.year.slice(-2)}
+                  </span>
+                )}
+                <span class="tile-label">{entry.label}</span>
+                <span class="tile-title">{entry.title}</span>
+                <span class="tile-summary">{entry.summary}</span>
+                <span class="tile-arrow" aria-hidden="true">→</span>
               </a>
             </li>
           ))
         }
       </ul>
     </section>
+
+    {study && (
+      <section>
+        <div class="section-head">
+          <h2>Featured case study</h2>
+        </div>
+        <a class="feature" href={study.study} data-rise>
+          <span class="feature-label">{[study.label, [study.month, study.year].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</span>
+          <span class="feature-title">{study.title}</span>
+          <span class="feature-summary">{study.summary}</span>
+          <span class="feature-button">Read more →</span>
+        </a>
+        {moreStudies.length > 0 && (
+          <ul class="more">
+            {moreStudies.map((entry) => (
+              <li>
+                <a href={entry.study}>{entry.title} →</a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )}
 
     {site.showWriting && (
       <section>
@@ -93,6 +111,31 @@ const formatDate = (date: Date) =>
 
 <script>
   import '../scripts/flap-intro.js';
+
+  // Tiles and the case study rise into place the first time they scroll into view.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const watcher = new IntersectionObserver(
+      (seen) => {
+        let order = 0;
+        for (const item of seen) {
+          if (!item.isIntersecting) continue;
+          watcher.unobserve(item.target);
+          item.target.classList.remove('waiting');
+          item.target.animate([{ opacity: 0, transform: 'translateY(36px) scale(0.96)' }, { opacity: 1, transform: 'none' }], {
+            duration: 650,
+            delay: order++ * 90,
+            easing: 'cubic-bezier(0.2, 0.9, 0.25, 1.15)',
+            fill: 'backwards',
+          });
+        }
+      },
+      { threshold: 0.15 },
+    );
+    for (const item of document.querySelectorAll('[data-rise]')) {
+      item.classList.add('waiting');
+      watcher.observe(item);
+    }
+  }
 </script>
 
 <style>
@@ -133,7 +176,7 @@ const formatDate = (date: Date) =>
     min-height: 44px;
     padding: 0 22px;
     border: 1px solid var(--accent);
-    border-radius: 6px;
+    border-radius: 14px;
     font-weight: 600;
   }
 
@@ -151,116 +194,193 @@ const formatDate = (date: Date) =>
     background: var(--accent-deep);
   }
 
-  /* The thin timeline preview: one dot per entry. */
-  .strip {
-    margin-bottom: 8px;
+  [data-rise].waiting {
+    opacity: 0;
   }
 
-  .strip-dots {
+  /* Recent projects: squares, two across on every screen. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tiles li {
+    display: flex;
+  }
+
+  .tile {
     position: relative;
     display: flex;
-    justify-content: space-between;
-    padding: 4px 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    padding: 14px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+    border-radius: 14px;
+    background: #fffefc;
+    color: var(--ink);
+    box-shadow: 0 8px 22px rgb(42 35 32 / 0.12);
+    transition:
+      translate 0.25s ease,
+      box-shadow 0.25s ease;
   }
 
-  .strip-dots::before {
+  /* A checkerboard: the first and fourth of every four are garnet. */
+  .tiles li:nth-child(4n + 1) .tile,
+  .tiles li:nth-child(4n) .tile {
+    border-color: var(--accent);
+    background: linear-gradient(150deg, var(--accent), var(--accent-deep));
+    color: #fff;
+  }
+
+  .tile:hover {
+    color: var(--ink);
+    text-decoration: none;
+    translate: 0 -5px;
+    box-shadow: 0 18px 34px rgb(42 35 32 / 0.22);
+  }
+
+  .tiles li:nth-child(4n + 1) .tile:hover,
+  .tiles li:nth-child(4n) .tile:hover {
+    color: #fff;
+  }
+
+  .tile:active {
+    scale: 0.98;
+  }
+
+  /* The year, large and faint in the corner. */
+  .tile-year {
+    position: absolute;
+    top: -6px;
+    right: 8px;
+    font-family: var(--serif);
+    font-size: clamp(3rem, 2rem + 7vw, 6.5rem);
+    line-height: 1.1;
+    opacity: 0.13;
+  }
+
+  .tile-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  .tile-title {
+    font-family: var(--serif);
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  /* Phones have no room for the summary inside a small square. */
+  .tile-summary,
+  .tile-arrow {
+    display: none;
+  }
+
+  /* The case study: one dark block that stands apart from everything else. */
+  .feature {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    overflow: hidden;
+    padding: 28px 24px;
+    border-radius: 14px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 16px 36px rgb(42 35 32 / 0.25);
+  }
+
+  /* Soft garnet rings in the corner. */
+  .feature::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-    background: var(--rule-strong);
-  }
-
-  .dot {
-    position: relative;
-    width: 13px;
-    height: 13px;
+    top: -110px;
+    right: -110px;
+    width: 280px;
+    height: 280px;
     border-radius: 50%;
+    background: repeating-radial-gradient(circle, transparent 0 18px, rgb(160 20 35 / 0.45) 18px 20px);
+    pointer-events: none;
+    transition: scale 0.5s ease;
   }
 
-  .dot.venture,
-  .key.venture {
-    background: var(--ink);
+  .feature:hover {
+    color: var(--paper);
+    text-decoration: none;
   }
 
-  .dot.software,
-  .key.software {
-    background: var(--accent);
+  .feature:hover::after {
+    scale: 1.15;
   }
 
-  .dot.next {
-    border: 2px solid var(--accent);
-    background: var(--paper);
+  .feature-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.75;
   }
 
-  .strip-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-    margin-top: 10px;
-    font-size: 0.875rem;
-    color: var(--faint);
+  .feature-title {
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 1.2rem + 2vw, 2.25rem);
+    line-height: 1.22;
   }
 
-  .strip-legend > span {
+  .feature-summary {
+    font-size: 1.0625rem;
+    opacity: 0.85;
+  }
+
+  .feature-button {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    min-height: 48px;
+    margin-top: 6px;
+    padding: 0 22px;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
   }
 
-  .key {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+  .more {
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .rows,
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+  }
+
   .posts {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .rows li {
-    border-top: 1px solid var(--rule);
-  }
-
-  .rows li:last-child {
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .rows a {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 4px;
-    padding: 18px 0;
-    color: var(--ink);
-  }
-
-  .rows a:hover {
-    text-decoration: none;
-  }
-
-  .rows a:hover .row-title {
-    color: var(--accent);
-  }
-
-  .row-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .row-title,
   .post-title {
     font-family: var(--serif);
     font-size: 1.1875rem;
     line-height: 1.35;
   }
 
-  .row-summary,
   .post-summary {
     font-size: 1rem;
     color: var(--muted);
@@ -297,20 +417,39 @@ const formatDate = (date: Date) =>
       padding-top: 72px;
     }
 
-    .rows a {
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 24px;
-      padding: 22px 0;
+    .tiles {
+      gap: 20px;
     }
 
-    .row-title,
+    .tile {
+      gap: 8px;
+      padding: 26px;
+    }
+
+    .tile-title {
+      font-size: 1.5rem;
+    }
+
+    .tile-summary {
+      display: block;
+      font-size: 1.0625rem;
+      line-height: 1.45;
+      opacity: 0.85;
+    }
+
+    .tile-arrow {
+      display: block;
+      font-size: 1.375rem;
+    }
+
+    .feature {
+      padding: 44px 40px;
+    }
+
     .post-title {
       font-size: 1.375rem;
     }
 
-    .row-summary,
     .post-summary {
       font-size: 1.125rem;
     }
