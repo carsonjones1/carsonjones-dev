@@ -4,6 +4,7 @@
 import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import { site } from '../data/site.js';
+import Connect from '../components/Connect.astro';
 
 interface Props {
   title?: string;
@@ -113,7 +114,7 @@ const nav = [
             </a>
           ))
         }
-        <a class="nav-cta" href="/#connect">Let's connect</a>
+        <a class="nav-cta" href="#connect">Let's connect</a>
       </nav>
     </header>
 
@@ -122,7 +123,8 @@ const nav = [
     </main>
 
     <footer class="site-footer column">
-      © {new Date().getFullYear()} {site.name} · {site.location}
+      <Connect />
+      <p class="legal">© {new Date().getFullYear()} {site.name} · {site.location}</p>
     </footer>
   </body>
 </html>
@@ -266,7 +268,13 @@ const nav = [
   }
 
   .site-footer {
-    padding: 48px 0 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: 40px 0;
+  }
+
+  .legal {
     font-size: 0.9375rem;
     color: var(--muted);
   }

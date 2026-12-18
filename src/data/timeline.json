@@ -52,19 +52,6 @@
     "differently": ""
   },
   {
-    "id": "run-with-christ",
-    "kind": "venture",
-    "label": "Leadership",
-    "title": "Run With Christ Columbia",
-    "summary": "The Columbia chapter of a faith and fitness community, which I launched and grew to 300+ members.",
-    "month": "September",
-    "year": "2025",
-    "featured": true,
-    "missing": "Columbia had no version of the faith and fitness community I'd been part of, and a brand new leadership team had no shared calendar or way of operating.",
-    "built": "Launched the Columbia chapter of Run With Christ, connecting students, young adults and Columbia residents through faith and fitness, and grew it to 300+ members as Founder and President. Built a leadership team with team lead roles, then the systems behind it: a shared calendar powered by Google Apps Script, and a Notion dashboard holding the team's meeting rhythm, agendas, leadership approach and notes in one place.",
-    "differently": ""
-  },
-  {
     "id": "apps-scripts",
     "kind": "software",
     "label": "Software",
@@ -75,6 +62,19 @@
     "featured": true,
     "missing": "Event setup and ambassador scheduling were manual, with events copied into calendars by hand and the monthly schedule taking around 15 hours to build.",
     "built": "Started with a script for Run With Christ that turns rows in a Google Sheet into editable Google Calendar events. Next came a package log tracker for the Moore School Ambassador Program in April 2026. Then, as Assistant Director, I built two web apps for the 40-member ambassador team, one for team leads and one for prospective student sessions, cutting monthly scheduling from about 15 hours to 3.",
+    "differently": ""
+  },
+  {
+    "id": "run-with-christ",
+    "kind": "venture",
+    "label": "Leadership",
+    "title": "Run With Christ Columbia",
+    "summary": "The Columbia chapter of a faith and fitness community, which I launched and grew to 300+ members.",
+    "month": "September",
+    "year": "2025",
+    "featured": true,
+    "missing": "Columbia had no version of the faith and fitness community I'd been part of, and a brand new leadership team had no shared calendar or way of operating.",
+    "built": "Launched the Columbia chapter of Run With Christ, connecting students, young adults and Columbia residents through faith and fitness, and grew it to 300+ members as Founder and President. Built a leadership team with team lead roles, then the systems behind it: a shared calendar powered by Google Apps Script, and a Notion dashboard holding the team's meeting rhythm, agendas, leadership approach and notes in one place.",
     "differently": ""
   },
   {
@@ -102,6 +102,19 @@
     "missing": "Finding a time that worked for a whole group meant long text threads and guesswork.",
     "built": "A web app where people enter their availability and the group can see when everyone is free. Built to take the back-and-forth out of scheduling a shared meeting time. Live at [https://gatheravailability.vercel.app/](https://gatheravailability.vercel.app/)",
     "differently": ""
+  },
+  {
+    "id": "rwc-columbia-calendar-automation",
+    "kind": "software",
+    "label": "Operations",
+    "title": "RWC Columbia Calendar Automation",
+    "summary": "Built a centralized scheduling system that synchronizes ministry events across multiple Google Calendars from a single spreadsheet.",
+    "month": "February",
+    "year": "2026",
+    "featured": false,
+    "missing": "RWC Columbia lacked a centralized scheduling system for organizing and communicating ministry events. I identified an opportunity to establish a single source of truth for event planning while allowing leadership to selectively distribute scheduling information to different teams.",
+    "built": "Developed a custom automation using Google Apps Script, Google Sheets, and Google Calendar that allows ministry leaders to create and update events across multiple calendars with a single click. The system tracks synchronization status, manages event IDs, and incorporates duplicate-prevention safeguards and error handling. I designed a configuration-driven architecture that allows additional calendars to be integrated without rewriting the underlying code.",
+    "differently": "I would establish organizational account ownership, calendar permissions, and trigger architecture before beginning development. Doing so would simplify deployment and help ensure the system remains maintainable beyond my involvement."
   },
   {
     "id": "capstone",
@@ -156,19 +169,6 @@
     "differently": ""
   },
   {
-    "id": "bsh-ledger-automation",
-    "kind": "software",
-    "label": "Operations",
-    "title": "Bridge Street ledger automation",
-    "summary": "A Claude skill that enters bank and credit card transactions into the books.",
-    "month": "October",
-    "year": "2026",
-    "featured": false,
-    "missing": "Every transaction was typed in by hand from bank statements.",
-    "built": "Takes Bridge Street Health's bank and credit card exports, including scanned statements read with OCR, and enters each transaction into the Excel ledger. It checks strictly for duplicates, codes payroll and tax payments by fixed rules, and flags everything else for my review.",
-    "differently": ""
-  },
-  {
     "id": "this-site",
     "kind": "software",
     "label": "Software",
@@ -192,19 +192,6 @@
     "featured": false,
     "missing": "Prospective students had no personal follow-up after their session unless someone wrote one by hand.",
     "built": "In progress. A Power Automate workflow that sends a personalized thank-you to every prospective student who attends a Darla Moore School of Business prospective session. A Google Form captures each student's information, and Power Automate fills an HTML email template with their details and the ambassador who led their session. Emails go out once a week, in a garnet newsletter design that matches the Moore NEWSletter brand kit.",
-    "differently": ""
-  },
-  {
-    "id": "ntf-reports",
-    "kind": "software",
-    "label": "Operations",
-    "title": "Nourish to Flourish patient reports",
-    "summary": "A graphic report recapping each patient's progress through Nourish to Flourish.",
-    "month": "November",
-    "year": "2026",
-    "featured": false,
-    "missing": "Patients finished the program without a clear, visual summary of how far they'd come.",
-    "built": "Nourish to Flourish is Bridge Street Health's 30-day program, with about 10 patients per cohort. Lab results from LabCorp feed a master Excel repository, which produces a graphic for each patient recapping their experience and the progress they made.",
     "differently": ""
   },
   {

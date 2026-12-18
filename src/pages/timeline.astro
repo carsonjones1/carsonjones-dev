@@ -78,6 +78,41 @@ const dated = timeline.some((entry) => when(entry));
   const id = decodeURIComponent(location.hash.slice(1));
   const target = id && document.getElementById(id)?.querySelector('details');
   if (target) target.open = true;
+
+  // Opening and closing slide instead of snapping. A <details> box can't be animated by CSS
+  // alone in every browser (iPhones included), so the height is animated here.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const timing = { duration: 320, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' };
+
+  for (const box of document.querySelectorAll<HTMLDetailsElement>('.entry details')) {
+    const row = box.querySelector('summary')!;
+    const panel = box.querySelector('dl')!;
+    let running: Animation | null = null;
+
+    row.addEventListener('click', (event) => {
+      if (calm.matches) return; // the browser's instant open and close
+      event.preventDefault();
+
+      // A second click mid-slide turns around from wherever the box is now.
+      const opening = !box.open || box.classList.contains('is-closing');
+      const from = box.offsetHeight;
+      running?.cancel();
+
+      box.open = true;
+      box.classList.toggle('is-closing', !opening);
+      const to = opening ? box.offsetHeight : row.offsetHeight;
+
+      box.style.overflow = 'hidden';
+      running = box.animate({ height: [`${from}px`, `${to}px`] }, timing);
+      panel.animate({ opacity: opening ? [0, 1] : [1, 0] }, { ...timing, fill: 'none' });
+      running.onfinish = () => {
+        box.open = opening;
+        box.classList.remove('is-closing');
+        box.style.overflow = '';
+        running = null;
+      };
+    });
+  }
 </script>
 
 <style>
@@ -126,6 +161,19 @@ const dated = timeline.some((entry) => when(entry));
     scroll-margin-top: 24px;
   }
 
+  /* Arriving from a link to one project lights it up for a moment. */
+  .entry:target {
+    animation: highlight 2.4s ease-out;
+  }
+
+  @keyframes highlight {
+    0%,
+    40% {
+      background: var(--paper-deep);
+      box-shadow: 0 0 0 8px var(--paper-deep);
+    }
+  }
+
   .entry::before {
     content: '';
     position: absolute;
@@ -151,6 +199,11 @@ const dated = timeline.some((entry) => when(entry));
 
   summary {
     cursor: pointer;
+  }
+
+  /* Keeps the panel's bottom margin inside the box, so its height can be measured. */
+  details {
+    display: flow-root;
   }
 
   summary::-webkit-details-marker {
@@ -192,7 +245,7 @@ const dated = timeline.some((entry) => when(entry));
     color: var(--accent);
   }
 
-  details[open] .sign::before {
+  details[open]:not(.is-closing) .sign::before {
     content: '−';
   }
 
@@ -215,9 +268,18 @@ const dated = timeline.some((entry) => when(entry));
     margin: -12px 0 8px;
   }
 
-  /* When the entry is open, give the link some room under the details box. */
-  details[open] + .study-link {
-    margin-top: -16px;
+  /* Entries ease in when a filter brings them back. */
+  .entry:not([hidden]) {
+    transition:
+      opacity 0.35s ease,
+      translate 0.35s ease;
+  }
+
+  @starting-style {
+    .entry:not([hidden]) {
+      opacity: 0;
+      translate: 0 8px;
+    }
   }
 
   dd a {

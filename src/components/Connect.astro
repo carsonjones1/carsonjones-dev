@@ -10,7 +10,6 @@ const links = [
 
 <section id="connect" class="connect">
   <h2>Let's connect</h2>
-  <p>Recruiting, a project, or a Saturday run — I'd like to hear from you.</p>
   <ul>
     {links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
   </ul>
@@ -27,10 +26,6 @@ const links = [
 
   h2 {
     font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
-  }
-
-  p {
-    color: var(--muted);
   }
 
   ul {

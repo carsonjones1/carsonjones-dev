@@ -102,12 +102,34 @@ def text(row, name):
     return plain(prop[prop["type"]])  # works for both "title" and "rich_text" columns
 
 
+# Notion page id (no dashes) -> timeline entry id, filled in by sync_timeline().
+PROJECT_PAGES = {}
+
+
+def site_link(href):
+    """A link to another Notion page only works for you. If that page is a project on the
+    timeline, point the link there instead; otherwise drop it and keep the words."""
+    address = urlparse(href)
+    host = address.netloc
+    in_notion = not host or host in ("notion.so", "www.notion.so", "app.notion.com")
+    if not in_notion:
+        return href
+
+    found = re.search(r"([0-9a-f]{32})$", address.path.replace("-", ""))
+    if found and found.group(1) in PROJECT_PAGES:
+        return f"https://carsonjones.dev/timeline/#{PROJECT_PAGES[found.group(1)]}"
+    print(f"    note: removed a link to a Notion page that isn't on the site ({href})")
+    return None
+
+
 def linked_text(row, name):
     """Like text(), but a link made in Notion is kept, written as [words](address)."""
     pieces = row["properties"][name]["rich_text"]
-    return "".join(
-        f"[{piece['plain_text']}]({piece['href']})" if piece.get("href") else piece["plain_text"] for piece in pieces
-    )
+    out = ""
+    for piece in pieces:
+        href = site_link(piece["href"]) if piece.get("href") else None
+        out += f"[{piece['plain_text']}]({href})" if href else piece["plain_text"]
+    return out
 
 
 def select(row, name):
@@ -142,6 +164,13 @@ def start_date(entry):
     return (year, month)
 
 
+def placeholders(markdown):
+    """[Bracketed] prompts still left in a page. Links, images and code are allowed brackets."""
+    without_code = re.sub(r"```.*?```|`[^`\n]*`", "", markdown, flags=re.DOTALL)
+    without_links = re.sub(r"\[[^\]\n]*\]\([^)\n]*\)", "", without_code)
+    return re.findall(r"\[[^\]\n]*\]", without_links)
+
+
 # --- Turning a page body into Markdown ---------------------------------------
 
 
@@ -167,8 +196,9 @@ def markdown_text(rich_text):
             core = f"**{core}**"
         if style["italic"]:
             core = f"*{core}*"
-        if piece.get("href"):
-            core = f"[{core}]({piece['href']})"
+        href = site_link(piece["href"]) if piece.get("href") else None
+        if href:
+            core = f"[{core}]({href})"
         out += before + core + after
     return out
 
@@ -269,10 +299,16 @@ def save_pages(directory, folder, pages, downloads):
 
 
 def sync_timeline():
-    rows = query_all(TIMELINE_ID, sorts=[{"property": "Order", "direction": "ascending"}])
+    rows = sorted(query_all(TIMELINE_ID), key=lambda row: row["created_time"])
     entries = []
     studies = []  # (slug, file contents)
     downloads = []  # (image url, where to save it)
+
+    # First note where every visible project lives, so links between them can be rewritten.
+    for row in rows:
+        title = text(row, "Title")
+        if title and row["properties"].get("Visible", {"checkbox": True})["checkbox"]:
+            PROJECT_PAGES[row["id"].replace("-", "")] = slugify(text(row, "Slug") or title)
 
     for row in rows:
         title = text(row, "Title")
@@ -293,12 +329,21 @@ def sync_timeline():
 
         # slugify() also cleans a hand-typed Slug, since it becomes part of a web address.
         slug = slugify(text(row, "Slug") or title)
+        if any(entry["id"] == slug for entry in entries):
+            sys.exit(f'Two timeline entries would share the address "{slug}". Give one a different Slug in Notion.')
 
         # The text written inside a row's page is its case study. It's only published once
         # "Case study ready" is ticked, so a half-written one stays off the site.
         if row["properties"].get("Case study ready", {}).get("checkbox"):
             print(f"  case study: {slug}")
             body = to_markdown(children_of(row["id"]), "work", slug, downloads)
+            left = placeholders(body)
+            if left:
+                sys.exit(
+                    f'The case study "{title}" still has unfinished [brackets]:\n  '
+                    + "\n  ".join(left)
+                    + '\nFinish them in Notion, or untick "Case study ready".'
+                )
             if body.strip():
                 studies.append((slug, f"---\ntitle: {json.dumps(title, ensure_ascii=False)}\n---\n\n{body}"))
             else:
@@ -321,8 +366,8 @@ def sync_timeline():
         )
 
     # Oldest first, by the month and year each one started (the pages show newest first).
-    # Notion already sent the rows by the Order column, and sorting keeps that order for
-    # entries that started in the same month.
+    # The rows start out in the order they were created in Notion, and sorting keeps that
+    # order for entries that started in the same month.
     entries.sort(key=start_date)
 
     TIMELINE_FILE.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

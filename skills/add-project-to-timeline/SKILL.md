@@ -21,7 +21,6 @@ Needs the **Notion connector** (search, fetch, create pages, update pages). If i
 | Kind | `Venture` (a business, community or leadership role) or `Software` (something built with code/automation, including operations tooling) |
 | Label | Small tag above the title: `Venture`, `Leadership`, `Operations` or `Software` |
 | Month, Year | Month it started (select) and year (text, e.g. `2026`) |
-| Order | Optional tie-breaker for the same month. See "Order" below |
 | Summary | One line shown in lists, ideally with the headline number |
 | What was missing | The gap he noticed (1–2 sentences) |
 | What I built | What exists now, with the technical specifics (2–4 sentences) |
@@ -60,7 +59,7 @@ Needs the **Notion connector** (search, fetch, create pages, update pages). If i
 
 ## Order
 
-The site sorts entries by **Month and Year** (newest shown first), so always fill in both. `Order` is only a tie-breaker between entries that started in the same month (higher shows first). Leave it blank unless that matters, and don't renumber other rows.
+The site sorts entries by **Month and Year** (newest shown first), so always fill in both. Entries that started in the same month show the most recently created first. There is no order column.
 
 ## "Read more" write-ups (optional)
 

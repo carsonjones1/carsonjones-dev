@@ -6,11 +6,15 @@ title: "Nourish to Flourish portal accounts"
 
 One checkbox in Excel now creates a participant's portal account and sends their welcome email. With 5 to 10 participants a month it saves about 5 hours a month, and it took two other people out of the process, so one person owns it end to end.
 
-## What was missing
+## The Inspiration
+
+I first implemented a “checkbox trigger” when I was building a [custom calendar for Run With Christ](https://carsonjones.dev/timeline/#rwc-columbia-calendar-automation). In that system, a checkbox tick immediately triggered a Google Apps Script that created the calendar event. I like the simplicity of ticking a checkbox and thought it was very user-friendly, so that’s why I went with the same idea here.
+
+## The Missing Piece
 
 Creating each participant's portal account and welcome email involved two other people and manual handoffs. The person running Nourish to Flourish worked in an Excel directory, not the website dashboard, and had no direct way to give someone access.
 
-## What I built
+## The Build
 
 - A checkbox column in the program's Excel directory. Ticking it is the only manual step.
 - An Azure Logic App that checks the table every 5 minutes and picks up ticked rows with no account yet.
@@ -20,7 +24,7 @@ Creating each participant's portal account and welcome email involved two other 
 
 ![Diagram: a ticked checkbox in Excel is picked up by an Azure Logic App every 5 minutes, which asks Wix to create the account and send the welcome email, then writes the date back to the row.](/images/work/ntf-onboarding/1.png)
 
-## A decision I made (and why)
+## The breakdown
 
 I first planned to send my own custom welcome email. Then I found Wix already runs an automation when someone becomes a site member, and you can't turn it off. A second email on top of it would have been redundant, so I customized the template Wix already sends and built on that.
 
