@@ -30,6 +30,7 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 |---|---|
 | Your links (email, LinkedIn, Instagram, résumé) | `src/data/site.js` |
 | Timeline entries, ventures, homepage "Things I've built" | the **Timeline** database in Notion, then `py sync_notion.py` |
+| Hide or show an entry | untick or tick **Visible** on its Timeline row, then `py sync_notion.py` |
 | Case studies | write inside an entry's page in the **Timeline** database, tick **Case study ready**, then `py sync_notion.py` |
 | Blog posts | the **Writing** database in Notion, then `py sync_notion.py` |
 | Colours, fonts, column width | the top of `src/styles/global.css` |

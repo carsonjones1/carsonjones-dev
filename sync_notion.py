@@ -266,6 +266,12 @@ def sync_timeline():
         if not title:
             continue  # a blank row someone started and abandoned
 
+        # "Visible" is the on/off switch for the site. Unticked rows stay in Notion only.
+        # (A database with no Visible column at all shows everything.)
+        if not row["properties"].get("Visible", {"checkbox": True})["checkbox"]:
+            print(f"  hidden: {title}")
+            continue
+
         # Every page sorts entries into ventures or software, so stop here rather
         # than publish an entry that silently drops out of the counts and filters.
         kind = select(row, "Kind").lower()
