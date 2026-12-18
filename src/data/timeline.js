@@ -23,7 +23,7 @@ const withLinks = (text) => {
   return parts;
 };
 
-// Newest first: the reverse of the Order column in Notion.
+// Newest first, by start date (timeline.json is saved oldest first).
 export const timeline = [...raw].reverse().map((entry) => {
   const details = [
     { label: 'What was missing', text: clean(entry.missing) },

@@ -129,6 +129,19 @@ def slugify(title):
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
+MONTHS = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+def start_date(entry):
+    """A sortable (year, month) for a timeline entry. A blank part counts as 0, so it sorts oldest."""
+    year = int(entry["year"]) if entry["year"].strip().isdigit() else 0
+    month = MONTHS.index(entry["month"]) + 1 if entry["month"] in MONTHS else 0
+    return (year, month)
+
+
 # --- Turning a page body into Markdown ---------------------------------------
 
 
@@ -306,6 +319,11 @@ def sync_timeline():
                 "differently": linked_text(row, "What I'd do differently"),
             }
         )
+
+    # Oldest first, by the month and year each one started (the pages show newest first).
+    # Notion already sent the rows by the Order column, and sorting keeps that order for
+    # entries that started in the same month.
+    entries.sort(key=start_date)
 
     TIMELINE_FILE.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Timeline: {len(entries)} entries -> {TIMELINE_FILE.relative_to(ROOT)}")
