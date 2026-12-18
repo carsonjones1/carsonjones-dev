@@ -97,9 +97,11 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Feel. STEP: how far you scroll to move one card. EASE: how much of the remaining distance
-  // the cards cover each frame; lower is slower and floatier.
+  // the cards cover each frame; lower is slower and floatier. TOP: the most cards that can pass
+  // in one second, however hard you spin.
   const STEP = 100;
-  const EASE = 0.1;
+  const EASE = 0.055;
+  const TOP = 3;
 
   const shown = () => slides.filter((slide) => !slide.hidden);
   const last = () => shown().length - 1;
@@ -180,7 +182,9 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     const passed = before ? Math.min(time - before, 50) : 16.7;
     before = time;
     const goal = target();
-    at = calm ? goal : at + (goal - at) * (1 - Math.pow(1 - EASE, passed / 16.7));
+    const move = (goal - at) * (1 - Math.pow(1 - EASE, passed / 16.7));
+    const limit = (TOP * passed) / 1000;
+    at = calm ? goal : at + Math.max(-limit, Math.min(move, limit));
     const done = Math.abs(goal - at) < 0.002;
     if (done) at = goal;
     paint();
