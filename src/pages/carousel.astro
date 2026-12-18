@@ -485,10 +485,10 @@ const inMonths = (entry: { month?: string; year?: string }) =>
 
   .slide {
     position: absolute;
-    top: 17%;
+    top: 12%;
     left: 0;
     right: 0;
-    height: 66%;
+    height: 76%;
     display: flex;
     padding: 0 8px;
     cursor: pointer;
@@ -543,13 +543,21 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     font-weight: 600;
   }
 
+  /* Filled garnet, with the same corners as the card around it. */
   .open-story {
-    padding: 0;
+    min-height: 48px;
+    padding: 0 22px;
     border: 0;
-    background: none;
+    border-radius: 14px;
+    background: var(--accent);
     font-family: inherit;
-    color: var(--accent);
+    color: #fff;
     cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .open-story:hover {
+    background: var(--accent-deep);
   }
 
   /* Narrow screens: a sheet that slides up over a dimmed page. */
@@ -672,6 +680,52 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     font-size: 1.0625rem;
     color: var(--ink-soft);
     overflow-wrap: anywhere;
+  }
+
+  /* Short windows, such as a small laptop: tighten up so the buttons stay in view. */
+  @media (max-height: 850px) {
+    .slide {
+      top: 9%;
+      height: 82%;
+    }
+
+    .card {
+      padding: 16px 20px;
+    }
+
+    .inner {
+      gap: 8px;
+    }
+
+    .inner h2 {
+      font-size: 1.6rem;
+    }
+  }
+
+  /* Phones: a taller, tighter card, so the buttons stay in view. */
+  @media (max-width: 600px) {
+    .slide {
+      top: 9%;
+      height: 82%;
+      padding: 0 4px;
+    }
+
+    .card {
+      padding: 14px;
+    }
+
+    .inner {
+      gap: 8px;
+    }
+
+    .inner h2 {
+      font-size: 1.3rem;
+    }
+
+    .summary {
+      font-size: 1rem;
+      line-height: 1.45;
+    }
   }
 
   .controls {
