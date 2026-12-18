@@ -144,9 +144,13 @@ const nav = [
 
   // Each hidden part of the name shrinks from its own width to zero. Measuring the real
   // widths (after the fonts load) makes both parts finish folding at the same moment.
+  // The width is saved in `em` (relative to the text size), not pixels, so it still fits
+  // when the name gets bigger on a wider screen or a rotated phone.
   document.fonts.ready.then(() => {
     for (const part of document.querySelectorAll<HTMLElement>('.wordmark .rest')) {
-      part.style.setProperty('--full-width', `${part.scrollWidth}px`);
+      const textSize = parseFloat(getComputedStyle(part).fontSize);
+      // The extra pixel covers rounding, which could otherwise shave the last letter.
+      part.style.setProperty('--full-width', `${(part.scrollWidth + 1) / textSize}em`);
     }
   });
 
