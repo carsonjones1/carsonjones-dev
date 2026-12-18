@@ -4,6 +4,7 @@
 import Base from '../layouts/Base.astro';
 import { timeline } from '../data/timeline.js';
 import '../styles/card-to-page.css';
+import TimelineList from '../components/TimelineList.astro';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // A date as a number of months, for placing it on the date line. 0 means no year given.
@@ -15,11 +16,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   <div class="column page">
     <h1>Everything I've built</h1>
 
-    <div class="filters" role="group" aria-label="Filter the projects">
-      <button type="button" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" data-filter="venture" aria-pressed="false">Ventures &amp; leadership</button>
-      <button type="button" data-filter="software" aria-pressed="false">Software</button>
-    </div>
+    <button type="button" class="view-all" aria-pressed="false">View all</button>
 
     <div class="stack">
     <div class="rail" aria-hidden="true">
@@ -94,6 +91,10 @@ const inMonths = (entry: { month?: string; year?: string }) =>
         <span class="progress"><span></span></span>
       </div>
       <button type="button" class="next" aria-label="Older project">↓</button>
+    </div>
+
+    <div class="all" hidden>
+      <TimelineList id="all-list" prefix="all-" />
     </div>
   </div>
 </Base>
@@ -306,17 +307,102 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     { passive: false },
   );
 
-  const buttons = document.querySelectorAll<HTMLButtonElement>('button[data-filter]');
-  for (const button of buttons) {
-    button.addEventListener('click', () => {
-      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
-      const choice = button.dataset.filter;
-      tell(null);
-      for (const slide of slides) slide.hidden = choice !== 'all' && slide.dataset.kind !== choice;
-      layout();
-      go(0);
-      at = 0;
-      paint();
+  // ---- "View all": the cards fly out of the stack and slot into the full timeline. ----
+  const toggle = document.querySelector<HTMLButtonElement>('.view-all')!;
+  const all = document.querySelector<HTMLElement>('.all')!;
+  const deck = [document.querySelector<HTMLElement>('.stack')!, document.querySelector<HTMLElement>('.controls')!];
+  const rows = [...all.querySelectorAll<HTMLElement>('.entry')];
+  let kept = 0; // the card you were on
+  let flying = false;
+
+  // Only the rows you can see are worth animating.
+  const onScreen = () => rows.filter((row) => {
+    const box = row.getBoundingClientRect();
+    return box.top < innerHeight && box.bottom > 0;
+  });
+
+  // The move from a row's place to the middle of the stack, as if it were one of the cards.
+  function fromStack(row: HTMLElement, middle: number, i: number) {
+    const box = row.getBoundingClientRect();
+    const dy = middle - (box.top + box.height / 2);
+    const tilt = (i % 2 ? 1 : -1) * (3 + (i % 3));
+    return `translate(0, ${dy}px) rotate(${tilt}deg) scale(1.06)`;
+  }
+
+  const card = {
+    background: '#fffefc',
+    boxShadow: '0 0 0 1px rgb(42 35 32 / 0.45), 0 16px 36px rgb(42 35 32 / 0.25)',
+    borderRadius: '14px',
+  };
+  const flat = { background: 'transparent', boxShadow: '0 0 0 0 transparent', borderRadius: '0px' };
+
+  function setView(list: boolean) {
+    all.hidden = !list;
+    for (const part of deck) part.style.display = list ? 'none' : '';
+    toggle.textContent = list ? '← Back to cards' : 'View all';
+    toggle.setAttribute('aria-pressed', String(list));
+  }
+
+  function showAll(animate = !calm) {
+    const stage = track.getBoundingClientRect();
+    const middle = stage.top + stage.height / 2;
+    kept = Math.round(clamp(target()));
+    tell(null);
+    setView(true);
+    if (!animate) return;
+    onScreen().forEach((row, i) => {
+      row.style.zIndex = String(50 - i);
+      row.animate(
+        [
+          { transform: fromStack(row, middle, i), opacity: 0, ...card },
+          { opacity: 1, offset: 0.25 },
+          { ...card, offset: 0.6 },
+          { transform: 'none', opacity: 1, ...flat },
+        ],
+        // The slight overshoot is what makes each one "slot" into place.
+        { duration: 750, delay: i * 80, easing: 'cubic-bezier(0.3, 1.25, 0.4, 1)', fill: 'backwards' },
+      ).onfinish = () => (row.style.zIndex = '');
+    });
+  }
+
+  async function showCards() {
+    if (!calm) {
+      flying = true;
+      const middle = innerHeight / 2;
+      const gone = onScreen().map((row, i) =>
+        row.animate(
+          [{ transform: 'none', opacity: 1 }, { transform: fromStack(row, middle, i), opacity: 0, ...card }],
+          { duration: 320, delay: i * 25, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)', fill: 'forwards' },
+        ),
+      );
+      await Promise.all(gone.map((animation) => animation.finished));
+      gone.forEach((animation) => animation.cancel());
+      flying = false;
+    }
+    setView(false);
+    history.replaceState(history.state, '', location.pathname);
+    layout();
+    go(kept);
+    at = kept;
+    paint();
+    if (!calm) {
+      for (const part of deck) {
+        part.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
+      }
+    }
+  }
+
+  toggle.addEventListener('click', () => {
+    if (flying) return;
+    if (all.hidden) showAll();
+    else showCards();
+  });
+
+  // "Read more" from the full list comes back to the full list.
+  for (const link of all.querySelectorAll<HTMLAnchorElement>('.study-link')) {
+    link.addEventListener('click', () => {
+      const id = link.closest<HTMLElement>('.entry')!.id.replace('all-', '');
+      history.replaceState(history.state, '', `?view=all#${id}`);
     });
   }
 
@@ -344,6 +430,10 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   if (wanted >= 0) choose(shown()[wanted]);
   at = target();
   paint();
+  if (new URLSearchParams(location.search).get('view') === 'all') {
+    showAll(false);
+    document.getElementById(`all-${location.hash.slice(1)}`)?.scrollIntoView({ block: 'center' });
+  }
 </script>
 
 <style>
@@ -356,6 +446,30 @@ const inMonths = (entry: { month?: string; year?: string }) =>
 
   h1 {
     font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
+  }
+
+  .view-all {
+    align-self: flex-start;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 1.5px solid var(--accent);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .view-all:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* The list's own fade-in would fight the flying cards. */
+  .all :global(.entries .entry:not([hidden])) {
+    transition: none;
   }
 
   .stack {
