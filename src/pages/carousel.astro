@@ -700,11 +700,18 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     }
   }
 
-  /* Phones: a taller, tighter card, so the buttons stay in view. */
+  /* Small screens: no date line, so the card gets the full width. Each card still shows its date. */
+  @media (max-width: 700px) {
+    .rail {
+      display: none;
+    }
+  }
+
+  /* Phones: tighter text, so the buttons stay in view. */
   @media (max-width: 600px) {
     .slide {
-      top: 9%;
-      height: 82%;
+      top: 12%;
+      height: 76%;
       padding: 0 4px;
     }
 
