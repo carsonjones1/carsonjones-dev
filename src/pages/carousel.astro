@@ -1,5 +1,5 @@
 ---
-// PROTOTYPE: the timeline as a sideways carousel, one project in focus at a time.
+// PROTOTYPE: the timeline as a stack of cards, one in focus and its neighbours faded behind.
 // Lives at /carousel/ so it can be compared with /timeline/.
 import Base from '../layouts/Base.astro';
 import { timeline } from '../data/timeline.js';
@@ -21,6 +21,7 @@ import { timeline } from '../data/timeline.js';
         timeline.map((entry) => (
           <article id={entry.id} class="slide" data-kind={entry.kind}>
             <div class="card">
+              <div class="inner">
               <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
                 {[[entry.month, entry.year].filter(Boolean).join(' '), entry.label].filter(Boolean).join(' · ')}
               </span>
@@ -46,6 +47,7 @@ import { timeline } from '../data/timeline.js';
                   </dl>
                 </details>
               )}
+              </div>
             </div>
           </article>
         ))
@@ -53,12 +55,12 @@ import { timeline } from '../data/timeline.js';
     </div>
 
     <div class="controls">
-      <button type="button" class="prev" aria-label="Newer project">←</button>
+      <button type="button" class="prev" aria-label="Newer project">↑</button>
       <div class="position">
         <span class="count" aria-live="polite"></span>
         <span class="progress"><span></span></span>
       </div>
-      <button type="button" class="next" aria-label="Older project">→</button>
+      <button type="button" class="next" aria-label="Older project">↓</button>
     </div>
   </div>
 </Base>
@@ -73,20 +75,28 @@ import { timeline } from '../data/timeline.js';
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const shown = () => slides.filter((slide) => !slide.hidden);
-  const current = () => Math.round(track.scrollLeft / track.clientWidth);
+  const step = () => shown()[0]?.offsetHeight || 1; // how far one card is from the next
+  const current = () => Math.round(track.scrollTop / step());
 
-  // The further a project is from the middle, the fainter it gets. Because this follows the
-  // scroll position, the fade tracks your finger while you swipe.
+  // The card in the middle is solid. Its neighbours shrink, fade and tuck in behind it. All of
+  // this follows the scroll position, so the cards move with your finger.
   function paint() {
     const list = shown();
-    const at = track.scrollLeft / track.clientWidth;
+    const height = step();
+    const at = track.scrollTop / height;
     list.forEach((slide, i) => {
-      const away = Math.min(Math.abs(i - at), 1);
+      const away = i - at; // negative: above the middle, positive: below it
+      const far = Math.abs(away);
       const card = slide.firstElementChild as HTMLElement;
-      card.style.opacity = String(1 - away);
-      card.style.scale = calm ? '1' : String(1 - away * 0.06);
-      // Off-screen projects can't be tabbed into.
-      slide.inert = away > 0.5;
+      const fade = far <= 1 ? 1 - 0.6 * far : Math.max(0, 0.4 * (2 - far));
+      card.style.opacity = String(fade);
+      card.style.scale = calm ? '1' : String(1 - Math.min(far, 2) * 0.08);
+      card.style.translate = calm ? '0' : `0 ${-Math.max(-1, Math.min(away, 1)) * height * 0.09}px`;
+      slide.style.zIndex = String(100 - Math.round(far * 10));
+      const inner = card.firstElementChild as HTMLElement;
+      inner.inert = far > 0.5;
+      // A story left open closes once its card leaves the middle.
+      if (far > 0.9) inner.querySelector('details')?.removeAttribute('open');
     });
     const index = current();
     count.textContent = `${index + 1} / ${list.length}`;
@@ -97,7 +107,7 @@ import { timeline } from '../data/timeline.js';
 
   function go(index: number, smooth = !calm) {
     const last = shown().length - 1;
-    track.scrollTo({ left: Math.max(0, Math.min(index, last)) * track.clientWidth, behavior: smooth ? 'smooth' : 'instant' });
+    track.scrollTo({ top: Math.max(0, Math.min(index, last)) * step(), behavior: smooth ? 'smooth' : 'instant' });
   }
 
   track.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
@@ -106,23 +116,30 @@ import { timeline } from '../data/timeline.js';
   next.addEventListener('click', () => go(current() + 1));
 
   track.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
-    go(current() + (event.key === 'ArrowRight' ? 1 : -1));
+    go(current() + (event.key === 'ArrowDown' ? 1 : -1));
   });
+
+  // Tapping a faded card brings it to the middle.
+  for (const slide of slides) {
+    slide.addEventListener('click', () => {
+      const index = shown().indexOf(slide);
+      if (index !== current()) go(index);
+    });
+  }
 
   // A mouse wheel (or trackpad) moves one project per gesture instead of scrolling the page.
   let busyUntil = 0;
   track.addEventListener(
     'wheel',
     (event) => {
-      const down = Math.abs(event.deltaY) > Math.abs(event.deltaX);
-      const delta = down ? event.deltaY : event.deltaX;
+      const delta = event.deltaY;
       if (!delta) return;
       // Let a long story scroll inside its own card first.
-      const card = (event.target as Element).closest('.card');
-      if (down && card && card.scrollHeight > card.clientHeight) {
-        const atEnd = delta > 0 ? card.scrollTop + card.clientHeight >= card.scrollHeight - 1 : card.scrollTop <= 0;
+      const inner = (event.target as Element).closest('.inner:not([inert])');
+      if (inner && inner.scrollHeight > inner.clientHeight) {
+        const atEnd = delta > 0 ? inner.scrollTop + inner.clientHeight >= inner.scrollHeight - 1 : inner.scrollTop <= 0;
         if (!atEnd) return;
       }
       const index = current();
@@ -171,36 +188,59 @@ import { timeline } from '../data/timeline.js';
 
   .track {
     display: flex;
-    /* Fills the screen below the header, filters and controls. */
-    height: clamp(300px, 100svh - 400px, 520px);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
+    flex-direction: column;
+    height: clamp(440px, 100svh - 300px, 620px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
     scrollbar-width: none;
   }
 
+  /* Empty space above and below, so the first and last cards can sit in the middle. */
+  .track::before,
+  .track::after {
+    content: '';
+    flex: 0 0 17%;
+  }
+
   .slide {
-    flex: 0 0 100%;
+    position: relative;
+    flex: 0 0 66%;
     display: flex;
-    scroll-snap-align: start;
+    padding: 0 8px;
+    scroll-snap-align: center;
     scroll-snap-stop: always;
+    cursor: pointer;
   }
 
   .card {
     display: flex;
+    width: 100%;
+    min-height: 0;
+    padding: 20px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: 0 8px 28px rgb(42 35 32 / 0.1);
+  }
+
+  .inner {
+    display: flex;
     flex-direction: column;
     /* "safe" keeps the top reachable when a card is taller than the space. */
     justify-content: safe center;
-    gap: 14px;
+    gap: 12px;
     width: 100%;
     overflow-y: auto;
-    padding: 24px 4px;
-    border-block: 1px solid var(--rule);
+    cursor: auto;
+  }
+
+  .inner[inert] {
+    overflow: hidden;
   }
 
   h2 {
-    font-size: clamp(1.6rem, 1.2rem + 2vw, 2.5rem);
+    font-size: clamp(1.4rem, 1.1rem + 1.6vw, 2.25rem);
   }
 
   .summary {
