@@ -39,11 +39,9 @@ const when = [entry.month, entry.year].filter(Boolean).join(' ');
 </Base>
 
 <script>
-  // Arrived from the card stack: "Back" returns there, on the same project.
+  // Arrived from the timeline: "Back" returns to the same view and project.
   const back = document.querySelector<HTMLAnchorElement>('.back')!;
-  if (document.referrer && new URL(document.referrer).pathname === '/carousel/') {
-    back.textContent = '← Back to the projects';
-    back.href = `/carousel/#${back.hash.slice(1)}`;
+  if (document.referrer && new URL(document.referrer).pathname === '/timeline/') {
     back.addEventListener('click', (event) => {
       if (history.length < 2) return;
       event.preventDefault();

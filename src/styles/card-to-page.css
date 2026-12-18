@@ -1,4 +1,4 @@
-/* PROTOTYPE: "Read more" grows the card into its case study page, and Back shrinks it again.
+/* "Read more" grows the card into its case study page, and Back shrinks it again.
    Both pages import this. Browsers without page transitions just change page as usual. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {

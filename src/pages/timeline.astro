@@ -1,6 +1,15 @@
 ---
+// The timeline, two ways: a stack of cards (one in focus, its neighbours faded behind) and the
+// full list. Screens wider than 700px start on the cards; phones start on the list.
 import Base from '../layouts/Base.astro';
+import { timeline } from '../data/timeline.js';
+import '../styles/card-to-page.css';
 import TimelineList from '../components/TimelineList.astro';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// A date as a number of months, for placing it on the date line. 0 means no year given.
+const inMonths = (entry: { month?: string; year?: string }) =>
+  Number(entry.year) ? Number(entry.year) * 12 + Math.max(0, MONTHS.indexOf(entry.month ?? '')) : 0;
 ---
 
 <Base title="Timeline" description="Everything Carson Jones has built, and what was missing each time.">
@@ -13,48 +22,950 @@ import TimelineList from '../components/TimelineList.astro';
       </p>
     </section>
 
-    <div class="filters" data-filter-group="timeline-list" role="group" aria-label="Filter the timeline">
-      <button type="button" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" data-filter="venture" aria-pressed="false">Ventures &amp; leadership</button>
-      <button type="button" data-filter="software" aria-pressed="false">Software</button>
+    <button type="button" class="view-all"></button>
+    <noscript>
+      <style is:inline>
+        .page .all { display: block !important; }
+        .page .stack, .page .controls, .page .view-all { display: none !important; }
+      </style>
+    </noscript>
+
+    <div class="stack">
+    <div class="rail" aria-hidden="true">
+      <span class="cap">Today</span>
+      <div class="rail-line">
+        <span class="marker"></span>
+      </div>
     </div>
 
-    <TimelineList id="timeline-list" />
+    <!-- data-lenis-prevent: the smooth page scrolling leaves this area alone. -->
+    <div class="track" tabindex="0" role="region" aria-label="Projects, newest first" data-lenis-prevent>
+      <div class="reel">
+        <div class="stage">
+      {
+        timeline.map((entry) => (
+          <article id={`card-${entry.id}`} class="slide" data-id={entry.id} data-kind={entry.kind} data-months={inMonths(entry)}>
+            <div class="card">
+              <div class="inner">
+              <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
+                {[[entry.month, entry.year].filter(Boolean).join(' '), entry.label].filter(Boolean).join(' · ')}
+              </span>
+              <h2>{entry.title}</h2>
+              <p class="summary">{entry.summary}</p>
+              {entry.study && (
+                <a class="study" href={entry.study}>
+                  Read more →
+                </a>
+              )}
+              {entry.details.length > 0 && (
+                <>
+                  <button type="button" class="open-story" aria-expanded="false" aria-controls="story">
+                    The story →
+                  </button>
+                  <template>
+                  <dl>
+                    {entry.details.map((detail) => (
+                      <div>
+                        <dt>{detail.label}</dt>
+                        <dd>
+                          {detail.parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  </template>
+                </>
+              )}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+        </div>
+      </div>
+    </div>
+
+    <div class="backdrop"></div>
+    <!-- Beside the cards on a wide screen; a sheet from the bottom on anything narrower. -->
+    <aside id="story" class="story" role="dialog" aria-labelledby="story-title" data-lenis-prevent>
+      <div class="story-head">
+        <h2 id="story-title"></h2>
+        <button type="button" class="close" aria-label="Close the story">×</button>
+      </div>
+      <div class="story-body"></div>
+    </aside>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="prev" aria-label="Newer project">↑</button>
+      <div class="position">
+        <span class="count" aria-live="polite"></span>
+        <span class="progress"><span></span></span>
+      </div>
+      <button type="button" class="next" aria-label="Older project">↓</button>
+    </div>
+
+    <div class="all">
+      <TimelineList id="timeline-list" />
+    </div>
   </div>
 </Base>
 
 <script>
-  import { setupFilters } from '../scripts/filter.js';
+  const track = document.querySelector<HTMLElement>('.track')!;
+  const reel = track.querySelector<HTMLElement>('.reel')!;
+  const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+  const prev = document.querySelector<HTMLButtonElement>('.prev')!;
+  const next = document.querySelector<HTMLButtonElement>('.next')!;
+  const count = document.querySelector<HTMLElement>('.count')!;
+  const bar = document.querySelector<HTMLElement>('.progress span')!;
+  const rail = document.querySelector<HTMLElement>('.rail-line')!;
+  const marker = rail.querySelector<HTMLElement>('.marker')!;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const page = document.querySelector<HTMLElement>('.page')!;
+  const panel = document.querySelector<HTMLElement>('.story')!;
+  const panelTitle = panel.querySelector<HTMLElement>('h2')!;
+  const panelBody = panel.querySelector<HTMLElement>('.story-body')!;
+  const close = panel.querySelector<HTMLButtonElement>('.close')!;
 
-  setupFilters();
+  // ---- The story panel. ----
+  let telling: HTMLElement | null = null; // the project whose story is showing
+
+  function tell(slide: HTMLElement | null) {
+    const text = slide?.querySelector('template');
+    telling?.querySelector('.open-story')?.setAttribute('aria-expanded', 'false');
+    telling = text ? slide : null;
+    page.classList.toggle('has-story', !!telling);
+    if (!telling) return; // the old text stays while the panel slides away
+    telling.querySelector('.open-story')!.setAttribute('aria-expanded', 'true');
+    panelTitle.textContent = telling.querySelector('h2')!.textContent;
+    panelBody.replaceChildren(text!.content.cloneNode(true));
+    panelBody.scrollTop = 0;
+  }
+
+  function shut() {
+    const button = telling?.querySelector<HTMLButtonElement>('.open-story');
+    tell(null);
+    button?.focus({ preventScroll: true });
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.open-story')) {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const slide = button.closest<HTMLElement>('.slide')!;
+      if (slide === telling) return shut();
+      tell(slide);
+      close.focus({ preventScroll: true });
+    });
+  }
+  close.addEventListener('click', shut);
+  document.querySelector('.backdrop')!.addEventListener('click', shut);
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && telling) shut();
+  });
+
+  // Feel. STEP: how far you scroll to move one card. EASE: how much of the remaining distance
+  // the cards cover each frame. Keep it high enough that they stop when your scrolling does.
+  const STEP = 100;
+  const EASE = 0.15;
+
+  const shown = () => slides.filter((slide) => !slide.hidden);
+  const last = () => shown().length - 1;
+  const clamp = (n: number) => Math.max(0, Math.min(n, last()));
+  // "target" is where the scroll is; "at" is where the cards are, gliding after it.
+  const target = () => track.scrollTop / STEP;
+  let at = 0;
+
+  // ---- The date line: today at the top, the oldest project at the bottom. ----
+  // Dates are counted in months, e.g. 2026 * 12 + 9 is October 2026.
+  const months = (slide: HTMLElement) => Number(slide.dataset.months);
+  const now = new Date();
+  const today = now.getFullYear() * 12 + now.getMonth() + now.getDate() / 31;
+  const oldest = Math.min(...slides.map(months).filter(Boolean), today - 1);
+  const height = (when: number) => `${(Math.max(0, today - when) / (today - oldest)) * 100}%`;
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function mark(className: string, when: number, text = '') {
+    const el = document.createElement('span');
+    el.className = className;
+    el.textContent = text;
+    el.style.top = height(when);
+    rail.append(el);
+    return el;
+  }
+  for (let month = Math.ceil(oldest); month <= today; month++) {
+    if (month % 12 === 0) mark('year', month, String(month / 12));
+    else mark('tick', month);
+  }
+  const dots = new Map(slides.map((slide) => [slide, mark(`pin ${slide.dataset.kind}`, months(slide) || oldest)]));
+
+  function paintRail() {
+    const list = shown();
+    const low = list[Math.floor(clamp(at))];
+    const high = list[Math.ceil(clamp(at))];
+    const part = clamp(at) - Math.floor(clamp(at));
+    // Between two cards the marker sits between their dates, so it moves smoothly.
+    const when = (months(low) || oldest) * (1 - part) + (months(high) || oldest) * part;
+    marker.style.top = height(when);
+    const nearest = months(list[Math.round(clamp(at))]);
+    marker.textContent = nearest ? `${names[nearest % 12]} ${Math.floor(nearest / 12)}` : '';
+    for (const [slide, dot] of dots) {
+      dot.hidden = slide.hidden;
+      dot.classList.toggle('is-current', slide === list[Math.round(clamp(at))]);
+    }
+  }
+
+  // ---- The cards. ----
+  // The card in the middle is solid; its neighbours shrink, fade and tuck in behind it.
+  function paint() {
+    shown().forEach((slide, i) => {
+      const away = i - at; // negative: above the middle, positive: below it
+      const far = Math.abs(away);
+      const card = slide.firstElementChild as HTMLElement;
+      const size = slide.offsetHeight;
+      slide.style.translate = `0 ${away * size}px`;
+      slide.style.visibility = far >= 2 ? 'hidden' : 'visible';
+      card.style.opacity = String(far <= 1 ? 1 - 0.45 * far : Math.max(0, 0.55 * (2 - far)));
+      card.style.scale = calm ? '1' : String(1 - Math.min(far, 2) * 0.08);
+      card.style.translate = calm ? '0' : `0 ${-Math.max(-1, Math.min(away, 1)) * size * 0.09}px`;
+      slide.style.zIndex = String(100 - Math.round(far * 10));
+      const inner = card.firstElementChild as HTMLElement;
+      inner.inert = far > 0.5;
+    });
+    paintRail();
+    // An open story follows the card in the middle.
+    const middle = shown()[Math.round(clamp(target()))];
+    if (telling && middle !== telling) tell(middle);
+    const index = Math.round(clamp(target()));
+    count.textContent = `${index + 1} / ${shown().length}`;
+    bar.style.width = `${((index + 1) / shown().length) * 100}%`;
+    prev.disabled = index <= 0;
+    next.disabled = index >= last();
+  }
+
+  let frame = 0;
+  let before = 0;
+  function glide(time: number) {
+    const passed = before ? Math.min(time - before, 50) : 16.7;
+    before = time;
+    const goal = target();
+    at = calm ? goal : at + (goal - at) * (1 - Math.pow(1 - EASE, passed / 16.7));
+    const done = Math.abs(goal - at) < 0.002;
+    if (done) at = goal;
+    paint();
+    frame = done ? 0 : requestAnimationFrame(glide);
+    if (done) before = 0;
+  }
+  const wake = () => (frame ||= requestAnimationFrame(glide));
+
+  // Jumps the scroll position; the cards then glide there.
+  const go = (index: number) => track.scrollTo({ top: clamp(index) * STEP, behavior: 'instant' });
+
+  // The reel is only as long as it needs to be, with one resting point per card.
+  function layout() {
+    reel.style.height = `calc(100% + ${last() * STEP}px)`;
+    reel.querySelectorAll('.stop').forEach((stop) => stop.remove());
+    for (let i = 0; i <= last(); i++) {
+      const stop = document.createElement('span');
+      stop.className = 'stop';
+      stop.style.top = `${i * STEP}px`;
+      reel.append(stop);
+    }
+  }
+
+  track.addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', paint);
+  prev.addEventListener('click', () => go(Math.round(target()) - 1));
+  next.addEventListener('click', () => go(Math.round(target()) + 1));
+
+  track.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    go(Math.round(target()) + (event.key === 'ArrowDown' ? 1 : -1));
+  });
+
+  // Tapping a faded card brings it to the middle.
+  for (const slide of slides) {
+    slide.addEventListener('click', () => {
+      const index = shown().indexOf(slide);
+      if (index !== Math.round(target())) go(index);
+    });
+  }
+
+  // Mouse wheel and trackpad: the distance adds up, so a fast spin travels several cards.
+  // (Touch screens use the browser's own scrolling, where a fast flick does the same.)
+  let aim = 0;
+  let lastWheel = 0;
+  track.addEventListener(
+    'wheel',
+    (event) => {
+      const delta = event.deltaY * (event.deltaMode === 1 ? 33 : 1); // some browsers count lines
+      if (!delta) return;
+      // Let a long story scroll inside its own card first.
+      const inner = (event.target as Element).closest('.inner:not([inert])');
+      if (inner && inner.scrollHeight > inner.clientHeight) {
+        const atEnd = delta > 0 ? inner.scrollTop + inner.clientHeight >= inner.scrollHeight - 1 : inner.scrollTop <= 0;
+        if (!atEnd) return;
+      }
+      // After a pause, start counting again from the card that's showing.
+      if (performance.now() - lastWheel > 250) aim = Math.round(target());
+      // At either end, let the page scroll on as usual (down to "Let's connect").
+      if ((delta < 0 && aim <= 0) || (delta > 0 && aim >= last())) return;
+      event.preventDefault();
+      lastWheel = performance.now();
+      aim = clamp(aim + delta / 100);
+      go(Math.round(aim));
+    },
+    { passive: false },
+  );
+
+  // ---- "View all": the cards fly out of the stack and slot into the full timeline. ----
+  const toggle = document.querySelector<HTMLButtonElement>('.view-all')!;
+  const all = document.querySelector<HTMLElement>('.all')!;
+  const deck = [document.querySelector<HTMLElement>('.stack')!, document.querySelector<HTMLElement>('.controls')!];
+  const rows = [...all.querySelectorAll<HTMLElement>('.entry')];
+  let kept = 0; // the card you were on
+  let flying = false;
+
+  // Only the rows you can see are worth animating.
+  const onScreen = () => rows.filter((row) => {
+    const box = row.getBoundingClientRect();
+    return box.top < innerHeight && box.bottom > 0;
+  });
+
+  // The move from a row's place to the middle of the stack, as if it were one of the cards.
+  function fromStack(row: HTMLElement, middle: number, i: number) {
+    const box = row.getBoundingClientRect();
+    const dy = middle - (box.top + box.height / 2);
+    const tilt = (i % 2 ? 1 : -1) * (3 + (i % 3));
+    return `translate(0, ${dy}px) rotate(${tilt}deg) scale(1.06)`;
+  }
+
+  const card = {
+    background: '#fffefc',
+    boxShadow: '0 0 0 1px rgb(42 35 32 / 0.45), 0 16px 36px rgb(42 35 32 / 0.25)',
+    borderRadius: '14px',
+  };
+  const flat = { background: 'transparent', boxShadow: '0 0 0 0 transparent', borderRadius: '0px' };
+
+  // Until the button is pressed, the screen's width picks the view (see the styles).
+  const narrow = matchMedia('(max-width: 700px)');
+  const listShowing = () => (page.dataset.view ? page.dataset.view === 'all' : narrow.matches);
+  const label = () => (toggle.textContent = listShowing() ? 'View as cards' : 'View all');
+
+  function setView(list: boolean) {
+    page.dataset.view = list ? 'all' : 'cards';
+    label();
+  }
+
+  // The cards can only be measured and scrolled while they're showing.
+  function showCard(index: number) {
+    layout();
+    go(index);
+    at = clamp(index);
+    paint();
+  }
+
+  function showAll(animate = !calm) {
+    const stage = track.getBoundingClientRect();
+    const middle = stage.top + stage.height / 2;
+    kept = Math.round(clamp(target()));
+    tell(null);
+    setView(true);
+    if (!animate) return;
+    onScreen().forEach((row, i) => {
+      row.style.zIndex = String(50 - i);
+      row.animate(
+        [
+          { transform: fromStack(row, middle, i), opacity: 0, ...card },
+          { opacity: 1, offset: 0.25 },
+          { ...card, offset: 0.6 },
+          { transform: 'none', opacity: 1, ...flat },
+        ],
+        // The slight overshoot is what makes each one "slot" into place.
+        { duration: 750, delay: i * 80, easing: 'cubic-bezier(0.3, 1.25, 0.4, 1)', fill: 'backwards' },
+      ).onfinish = () => (row.style.zIndex = '');
+    });
+  }
+
+  async function showCards() {
+    if (!calm) {
+      flying = true;
+      const middle = innerHeight / 2;
+      const gone = onScreen().map((row, i) =>
+        row.animate(
+          [{ transform: 'none', opacity: 1 }, { transform: fromStack(row, middle, i), opacity: 0, ...card }],
+          { duration: 320, delay: i * 25, easing: 'cubic-bezier(0.5, 0, 0.8, 0.4)', fill: 'forwards' },
+        ),
+      );
+      await Promise.all(gone.map((animation) => animation.finished));
+      gone.forEach((animation) => animation.cancel());
+      flying = false;
+    }
+    setView(false);
+    history.replaceState(history.state, '', location.pathname);
+    showCard(kept);
+    if (!calm) {
+      for (const part of deck) {
+        part.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'ease-out' });
+      }
+    }
+  }
+
+  toggle.addEventListener('click', () => {
+    if (flying) return;
+    if (listShowing()) showCards();
+    else showAll();
+  });
+
+  // "Read more" comes back to the view and project you left.
+  for (const link of all.querySelectorAll<HTMLAnchorElement>('.study-link')) {
+    link.addEventListener('click', () => {
+      const id = link.closest<HTMLElement>('.entry')!.id;
+      history.replaceState(history.state, '', `?view=all#${id}`);
+    });
+  }
+
+  // ---- "Read more": this card grows into its page (and shrinks back on return). ----
+  function choose(slide: HTMLElement) {
+    for (const other of slides) {
+      const picked = other === slide;
+      other.querySelector<HTMLElement>('.card')!.style.viewTransitionName = picked ? 'study-card' : '';
+    }
+  }
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.study')) {
+    link.addEventListener('click', () => {
+      const slide = link.closest<HTMLElement>('.slide')!;
+      tell(null);
+      choose(slide);
+      history.replaceState(history.state, '', `?view=cards#${slide.dataset.id}`); // so Back lands here
+    });
+  }
+
+  // Links such as /timeline/#gather point at one project. The list handles that itself; the
+  // cards need to be moved to it.
+  const linked = () => shown().findIndex((slide) => slide.dataset.id === decodeURIComponent(location.hash.slice(1)));
+
+  const asked = new URLSearchParams(location.search).get('view');
+  if (asked === 'all' || asked === 'cards') page.dataset.view = asked;
+  label();
+
+  const wanted = linked();
+  showCard(Math.max(0, wanted));
+  if (wanted >= 0) {
+    kept = wanted;
+    choose(shown()[wanted]);
+    if (listShowing()) document.getElementById(shown()[wanted].dataset.id!)?.scrollIntoView();
+  }
+
+  addEventListener('hashchange', () => {
+    const index = linked();
+    if (index >= 0 && !listShowing()) showCard(index);
+  });
+
+  // Turning a tablet or resizing a window can swap the view.
+  narrow.addEventListener('change', () => {
+    label();
+    if (!listShowing()) showCard(kept);
+  });
 </script>
 
 <style>
   .page {
     display: flex;
     flex-direction: column;
-    gap: 32px;
-    padding: 40px 0 24px;
+    gap: 20px;
+    padding: 24px 0;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
   }
 
   .intro {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-  }
-
-  h1 {
-    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.5rem);
+    gap: 10px;
   }
 
   .intro p {
     color: var(--muted);
   }
 
-  @media (min-width: 720px) {
-    .page {
-      padding-top: 64px;
-      gap: 36px;
+  /* Phones: smaller, so the cards stay near the top of the screen. */
+  @media (max-width: 600px) {
+    .intro p {
+      font-size: 1rem;
+      line-height: 1.45;
     }
+  }
+
+  .all {
+    display: none;
+  }
+
+  @media (max-width: 700px) {
+    .page:not([data-view]) .all {
+      display: block;
+    }
+
+    .page:not([data-view]) .stack,
+    .page:not([data-view]) .controls {
+      display: none;
+    }
+  }
+
+  .page[data-view='all'] .all {
+    display: block;
+  }
+
+  .page[data-view='all'] .stack,
+  .page[data-view='all'] .controls {
+    display: none;
+  }
+
+  .view-all {
+    align-self: flex-start;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 1.5px solid var(--accent);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .view-all:hover {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* The list's own fade-in would fight the flying cards. */
+  .all :global(.entries .entry:not([hidden])) {
+    transition: none;
+  }
+
+  .stack {
+    position: relative;
+    display: flex;
+    gap: 6px;
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 64px;
+    flex-shrink: 0;
+    height: clamp(440px, 100svh - 300px, 620px);
+    padding-bottom: 8px;
+    font-size: 0.75rem;
+    color: var(--faint);
+  }
+
+  .cap {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .rail-line {
+    position: relative;
+    flex: 1;
+    border-left: 1px solid var(--rule-strong);
+    margin-left: 5px;
+  }
+
+  /* Everything on the line is placed by the script, hence :global. */
+  .rail-line :global(.tick),
+  .rail-line :global(.year),
+  .rail-line :global(.pin) {
+    position: absolute;
+    translate: 0 -50%;
+  }
+
+  .rail-line :global(.tick) {
+    left: -1px;
+    width: 5px;
+    height: 1px;
+    background: var(--rule-strong);
+  }
+
+  .rail-line :global(.year) {
+    left: 12px;
+    font-weight: 600;
+  }
+
+  .rail-line :global(.year)::before {
+    content: '';
+    position: absolute;
+    left: -13px;
+    top: 50%;
+    width: 9px;
+    height: 1px;
+    background: var(--faint);
+  }
+
+  .rail-line :global(.pin) {
+    left: -4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .rail-line :global(.pin.software) {
+    background: var(--accent);
+  }
+
+  .rail-line :global(.pin.is-current) {
+    left: -6px;
+    width: 11px;
+    height: 11px;
+  }
+
+  /* The month and year you're looking at, riding along the line. */
+  .marker {
+    position: absolute;
+    left: 8px;
+    z-index: 2;
+    translate: 0 -50%;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--paper);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .track {
+    flex: 1;
+    min-width: 0;
+    height: clamp(440px, 100svh - 300px, 620px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
+
+  .reel {
+    position: relative;
+  }
+
+  /* Stays in place while the reel scrolls underneath; the script moves the cards. */
+  .stage {
+    position: sticky;
+    top: 0;
+    height: clamp(440px, 100svh - 300px, 620px);
+    overflow: hidden;
+  }
+
+  /* One invisible resting point for each card. Added by the script, hence :global. */
+  .reel :global(.stop) {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    scroll-snap-align: start;
+  }
+
+  .slide {
+    position: absolute;
+    top: 12%;
+    left: 0;
+    right: 0;
+    height: 76%;
+    display: flex;
+    padding: 0 8px;
+    cursor: pointer;
+  }
+
+  .card {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    padding: 20px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+    border-radius: 14px;
+    /* A touch whiter than the page, so the card stands off it. */
+    background: #fffefc;
+    box-shadow:
+      0 2px 6px rgb(42 35 32 / 0.1),
+      0 14px 34px rgb(42 35 32 / 0.18);
+  }
+
+  .inner {
+    display: flex;
+    flex-direction: column;
+    /* "safe" keeps the top reachable when a card is taller than the space. */
+    justify-content: safe center;
+    gap: 12px;
+    width: 100%;
+    overflow-y: auto;
+    cursor: auto;
+  }
+
+  .inner[inert] {
+    overflow: hidden;
+  }
+
+  h2 {
+    font-size: clamp(1.4rem, 1.1rem + 1.6vw, 2.25rem);
+  }
+
+  .summary {
+    color: var(--ink-soft);
+  }
+
+  .study,
+  .open-story {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    flex-shrink: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  /* Filled garnet, with the same corners as the card around it. */
+  .open-story {
+    min-height: 48px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    font-family: inherit;
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .open-story:hover {
+    background: var(--accent-deep);
+  }
+
+  /* Narrow screens: a sheet that slides up over a dimmed page. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    background: rgb(42 35 32 / 0.35);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s, visibility 0.35s;
+  }
+
+  .story {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    max-height: 78svh;
+    padding: 16px var(--gutter) 0;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+    border-bottom: 0;
+    border-radius: 18px 18px 0 0;
+    background: #fffefc;
+    box-shadow: 0 -10px 34px rgb(42 35 32 / 0.2);
+    translate: 0 105%;
+    visibility: hidden;
+    transition: translate 0.4s ease, opacity 0.4s ease, visibility 0.4s;
+  }
+
+  .story-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .story-head h2 {
+    font-size: 1.35rem;
+    padding-top: 6px;
+  }
+
+  .close {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+
+  .story-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 12px 24px 0;
+  }
+
+  .has-story .story,
+  .has-story .backdrop {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* Wide screens: everything slides left and the story opens beside the cards. */
+  @media (min-width: 1240px) {
+    /* The closed panel waits off to the right; don't let it widen the page. */
+    :global(main) {
+      overflow-x: clip;
+    }
+
+    .page {
+      transition: translate 0.45s ease;
+    }
+
+    .page.has-story {
+      translate: -216px 0;
+    }
+
+    .backdrop {
+      display: none;
+    }
+
+    .story {
+      position: absolute;
+      inset: 0 auto 0 calc(100% + 32px);
+      width: 400px;
+      max-height: none;
+      padding: 20px 22px 0;
+      border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+      border-radius: 14px;
+      box-shadow: 0 14px 34px rgb(42 35 32 / 0.16);
+      opacity: 0;
+      translate: 40px 0;
+    }
+  }
+
+  dl {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 8px 0 0;
+  }
+
+  dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 1.0625rem;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  /* Short windows, such as a small laptop: tighten up so the buttons stay in view. */
+  @media (max-height: 850px) {
+    .slide {
+      top: 9%;
+      height: 82%;
+    }
+
+    .card {
+      padding: 16px 20px;
+    }
+
+    .inner {
+      gap: 8px;
+    }
+
+    .inner h2 {
+      font-size: 1.6rem;
+    }
+  }
+
+  /* Small screens: no date line, so the card gets the full width. Each card still shows its date. */
+  @media (max-width: 700px) {
+    .rail {
+      display: none;
+    }
+  }
+
+  /* Phones: tighter text, so the buttons stay in view. */
+  @media (max-width: 600px) {
+    .slide {
+      top: 12%;
+      height: 76%;
+      padding: 0 4px;
+    }
+
+    .card {
+      padding: 14px;
+    }
+
+    .inner {
+      gap: 8px;
+    }
+
+    .inner h2 {
+      font-size: 1.3rem;
+    }
+
+    .summary {
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .controls button {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--rule-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+
+  .controls button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .position {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--faint);
+  }
+
+  .progress {
+    width: 100%;
+    height: 3px;
+    background: var(--rule);
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
   }
 </style>
