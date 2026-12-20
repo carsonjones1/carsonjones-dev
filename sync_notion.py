@@ -500,7 +500,8 @@ def sync_experiences():
             kind = block["type"]
             words = plain(block.get(kind, {}).get("rich_text", [])).strip()
             if words:
-                points.append(words)
+                # A heading in the Notion page stays a small heading; anything else is a bullet.
+                points.append({"heading": words} if kind.startswith("heading") else words)
             left = placeholders(words)
             if left:
                 sys.exit(f'Experience "{name}" still has unfinished [brackets]: {", ".join(left)}')

@@ -48,7 +48,7 @@ import { shownDates } from '../data/starts-in.js';
                           )}
                           <ul class="points">
                             {role.points.map((point) => (
-                              <li>{point}</li>
+                              typeof point === 'string' ? <li>{point}</li> : <li class="subhead">{point.heading}</li>
                             ))}
                           </ul>
                         </div>
@@ -234,6 +234,13 @@ import { shownDates } from '../data/starts-in.js';
     padding-left: 1.1em;
     font-size: 1.0625rem;
     color: var(--ink-soft);
+  }
+
+  .points .subhead {
+    margin-left: -1.1em;
+    list-style: none;
+    font-weight: 600;
+    color: var(--ink);
   }
 
   .projects {

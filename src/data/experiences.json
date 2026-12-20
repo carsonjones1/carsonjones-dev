@@ -15,9 +15,11 @@
             "dates": "July 2026 – Present",
             "start": "2026-07-01",
             "points": [
-              "Rebuilt the company’s booking platform as a custom front end (HTML, CSS) on GitHub and Vercel, with Python API integrations to the Wix back-end, using AI-assisted development.",
-              "Optimized the booking flow into 4 steps with add-on upsells, boosting average order value 106% ($310 to $640) and booking volume 15%, measured through back-end analytics.",
-              "Built a daily Claude Code task using agents and sub-agents that detects site bugs and deploys fixes automatically, resolving 10 bugs to date without manual intervention."
+              "Having never built anything more than a simple web-app, I pitched a vision for a new website to one of Cincinnati’s biggest car detailers.",
+              "The website was originally built using Wix. My goal was to rebuild the website on custom build frontend using HTML, CSS, and React, focusing on the UX while improving the visibility of “add-on services” (high value low cost options).",
+              "I learned on the go, working with Claude Code to guide me through the API integration process in order to connect the backend to Wix (through their Headless feature)",
+              "Eventually, the website launched and  average order value jumped 106% ($310 to $640) within weeks.",
+              "Knowing the website could need continual updates, I built an automated Claude Code task using agents and sub-agents that created a weekly report outlining site bugs and suggested patches. Implementation ran smoothly with the automation making critical updates without manual intervention."
             ]
           }
         ]
@@ -43,16 +45,35 @@
         ]
       },
       {
+        "id": "crossroads-church",
+        "name": "Crossroads Church",
+        "match": "Crossroads Church",
+        "place": "Cincinnati, OH",
+        "dates": "May – August 2026",
+        "start": "2026-05-01",
+        "roles": [
+          {
+            "title": "Production & Operations Intern",
+            "dates": "May – August 2026",
+            "start": "2026-05-01",
+            "points": [
+              "Joined the Young Adults teams at Crossroads for my sophomore summer. I worked under an incredibly talented staff, helping multiple different functions of the team including production, groups & ops, and content.",
+              "Built and deployed a custom feedback app (Supabase, Claude Code, HTML, CSS) that collected hundreds of responses, analyzing trends to shape fall launch direction."
+            ]
+          }
+        ]
+      },
+      {
         "id": "darla-moore-school-of-business",
         "name": "Darla Moore School of Business",
         "match": "Darla Moore School of Business",
         "place": "Columbia, SC",
-        "dates": "March 2025 – Present",
+        "dates": "March 2025 – December 2026",
         "start": "2025-03-01",
         "roles": [
           {
             "title": "Assistant Director",
-            "dates": "March 2026 – Present",
+            "dates": "March – December 2026",
             "start": "2026-03-01",
             "points": [
               "Led a 7-member leadership team through weekly meetings and structured feedback to support a 40-member ambassador team.",
@@ -66,25 +87,6 @@
             "start": "2025-03-01",
             "points": [
               "Delivered 100+ personalized tours and evaluated 300+ applicants over multiple hiring cycles to build ambassador classes."
-            ]
-          }
-        ]
-      },
-      {
-        "id": "crossroads-church",
-        "name": "Crossroads Church",
-        "match": "Crossroads Church",
-        "place": "Cincinnati, OH",
-        "dates": "May – August 2026",
-        "start": "2026-05-01",
-        "roles": [
-          {
-            "title": "Production & Operations Intern",
-            "dates": "May – August 2026",
-            "start": "2026-05-01",
-            "points": [
-              "Operationalized a cross-functional planning framework aligning creative, production, communications, and marketing teams across a recurring 9-week event cycle.",
-              "Built and deployed a custom feedback app (Supabase, Claude Code, HTML, CSS) that collected hundreds of responses, analyzing trends to shape fall launch direction."
             ]
           }
         ]
@@ -117,15 +119,21 @@
         "name": "Run With Christ Columbia",
         "match": "Run With Christ Columbia",
         "place": "Columbia, SC",
-        "dates": "September 2025 – Present",
+        "dates": "September 2025 – December 2026",
         "start": "2025-09-01",
         "roles": [
           {
             "title": "Founder & President",
-            "dates": "September 2025 – Present",
+            "dates": "September 2025 – December 2026",
             "start": "2025-09-01",
             "points": [
-              "Launched the Columbia chapter of Run With Christ, growing a 300+ member community from the ground up, leading a 7-person leadership team, and hosting weekly community events to connect individuals across the city through faith and fitness."
+              {
+                "heading": "How it started"
+              },
+              "Regularly attended Run with Christ Cincinnati during the summer going into my sophomore year. I experienced incredible growth in my relationship with God. It felt like a tug to build something similar in Columbia",
+              "And I began praying heavily for people who have shared, who are willing to share this vision and burden for a local branch of RWC",
+              "We officially launched RWC Columbia on September 25th, 2025. As of December 2025, we have hosted close to 40 total events and runs.",
+              "I stepped down heading into winter break, knowing I wouldn’t return to Columbia until the following August."
             ]
           }
         ]
@@ -166,7 +174,9 @@
             "title": "Incoming Student",
             "dates": "January 2027 – Present",
             "start": "2027-01-22",
-            "points": []
+            "points": [
+              "Studying abroad for 3 months in the spring of 2027"
+            ]
           }
         ]
       },
