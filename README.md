@@ -32,11 +32,12 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 | Timeline entries, ventures, homepage "Things I've built" | the **Timeline** database in Notion, then `py sync_notion.py` |
 | Timeline order | each entry's **Month** and **Year** (within a month, the newest Notion entry shows first) |
 | Hide or show an entry | untick or tick **Visible** on its Timeline row, then `py sync_notion.py` |
-| Case studies | write inside an entry's page in the **Timeline** database, tick **Case study ready**, then `py sync_notion.py` |
+| Case studies | write inside an entry's page in the **Timeline** database, tick **Case Study**, then `py sync_notion.py` |
+| Experiences | edit `src/data/experiences.js`. A project is listed under one when its **Company** in Notion matches that experience's `match` name |
 | Blog posts | the **Writing** database in Notion, then `py sync_notion.py` |
 | Colours, fonts, column width | the top of `src/styles/global.css` |
 | Header, navigation, footer | `src/layouts/Base.astro` |
-| A page's layout | `src/pages/` — each file is one page (`timeline.astro` → `/timeline/`) |
+| A page's layout | `src/pages/` — each file is one page (`timeline.astro` → `/projects/`) |
 | Your résumé PDF | drop it in `public/` as `resume.pdf` |
 
 Anything in `[brackets]` is a placeholder waiting for your words.

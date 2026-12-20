@@ -1,9 +1,11 @@
 ---
 // The full timeline as a list: the "View all" side of /timeline/.
 import { timeline } from '../data/timeline.js';
+import { experiences } from '../data/experiences.js';
 
 // prefix keeps each entry's id unique on a page that already uses the plain ids.
 const { id, prefix = '' } = Astro.props;
+const experienceFor = (entry: { experience?: string }) => experiences.find((item) => item.match === entry.experience);
 
 // "September" + "2024" -> "Sep 2024". Either part can be blank in Notion.
 const when = (entry: { month?: string; year?: string }) =>
@@ -44,6 +46,11 @@ const dated = timeline.some((entry) => when(entry));
               </dl>
             )}
           </Box>
+          {experienceFor(entry) && (
+                <a class="from-link" href={`/experiences/#${experienceFor(entry).id}`}>
+                  Part of {experienceFor(entry).name} →
+                </a>
+              )}
           {/* Outside the expanding box, so it shows whether the entry is open or closed. */}
           {entry.study && (
             <a class="study-link" href={entry.study} aria-label={`Read more about ${entry.title}`}>
@@ -57,46 +64,15 @@ const dated = timeline.some((entry) => when(entry));
 </ol>
 
 <script>
+  import { smoothDetails } from '../scripts/smooth-details.js';
+
   // Arriving from a homepage link like /timeline/#feedback-form opens that entry.
   // (getElementById, because an id like "2024-recap" isn't a valid CSS selector.)
   const id = decodeURIComponent(location.hash.slice(1));
   const target = id && document.getElementById(id)?.querySelector('details');
   if (target) target.open = true;
 
-  // Opening and closing slide instead of snapping. A <details> box can't be animated by CSS
-  // alone in every browser (iPhones included), so the height is animated here.
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const timing = { duration: 320, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' };
-
-  for (const box of document.querySelectorAll<HTMLDetailsElement>('.entry details')) {
-    const row = box.querySelector('summary')!;
-    const panel = box.querySelector('dl')!;
-    let running: Animation | null = null;
-
-    row.addEventListener('click', (event) => {
-      if (calm.matches) return; // the browser's instant open and close
-      event.preventDefault();
-
-      // A second click mid-slide turns around from wherever the box is now.
-      const opening = !box.open || box.classList.contains('is-closing');
-      const from = box.offsetHeight;
-      running?.cancel();
-
-      box.open = true;
-      box.classList.toggle('is-closing', !opening);
-      const to = opening ? box.offsetHeight : row.offsetHeight;
-
-      box.style.overflow = 'hidden';
-      running = box.animate({ height: [`${from}px`, `${to}px`] }, timing);
-      panel.animate({ opacity: opening ? [0, 1] : [1, 0] }, { ...timing, fill: 'none' });
-      running.onfinish = () => {
-        box.open = opening;
-        box.classList.remove('is-closing');
-        box.style.overflow = '';
-        running = null;
-      };
-    });
-  }
+  smoothDetails('.entry details', 'dl');
 </script>
 
 <style>
@@ -222,6 +198,15 @@ const dated = timeline.some((entry) => when(entry));
     background: var(--paper-deep);
   }
 
+  .from-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: -12px 0 4px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
   .study-link {
     display: inline-flex;
     align-items: center;
@@ -299,6 +284,7 @@ const dated = timeline.some((entry) => when(entry));
 
     /* Line up with the text, past the date column. */
     .dated dl,
+    .dated .from-link,
     .dated .study-link {
       margin-left: 130px;
     }

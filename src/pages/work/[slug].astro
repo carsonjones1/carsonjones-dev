@@ -36,18 +36,18 @@ const minutes = (await caseStudies()).find((item) => item.id === entry.id)?.minu
     <Prose>
       <Content />
     </Prose>
-    <a class="back" href={`/timeline/#${entry.id}`}>← Back to the timeline</a>
+    <a class="back" href={`/projects/#${entry.id}`}>← Back to projects</a>
   </article>
 </Base>
 
 <script>
-  // "Back" returns to wherever you came from: the homepage, the case studies or the timeline.
+  // "Back" returns to wherever you came from: the homepage, case studies, projects or experiences.
   const back = document.querySelector<HTMLAnchorElement>('.back')!;
   const from = document.referrer && new URL(document.referrer);
-  const names: Record<string, string> = { '/': 'home', '/case-studies/': 'case studies', '/timeline/': 'the timeline' };
+  const names: Record<string, string> = { '/': 'home', '/case-studies/': 'case studies', '/projects/': 'projects', '/experiences/': 'experiences' };
   if (from && from.host === location.host && names[from.pathname]) {
     back.textContent = `← Back to ${names[from.pathname]}`;
-    if (from.pathname !== '/timeline/') back.href = from.pathname;
+    if (from.pathname !== '/projects/') back.href = from.pathname;
     back.addEventListener('click', (event) => {
       if (history.length < 2) return;
       event.preventDefault();

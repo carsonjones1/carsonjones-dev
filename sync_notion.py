@@ -117,7 +117,7 @@ def site_link(href):
 
     found = re.search(r"([0-9a-f]{32})$", address.path.replace("-", ""))
     if found and found.group(1) in PROJECT_PAGES:
-        return f"https://carsonjones.dev/timeline/#{PROJECT_PAGES[found.group(1)]}"
+        return f"https://carsonjones.dev/projects/#{PROJECT_PAGES[found.group(1)]}"
     print(f"    note: removed a link to a Notion page that isn't on the site ({href})")
     return None
 
@@ -139,6 +139,16 @@ def select(row, name):
 
 def checkbox(row, name):
     return row["properties"][name]["checkbox"]
+
+
+def experience(row):
+    """The column naming where a project was done. It has no name in Notion yet, so the likely
+    names are all tried."""
+    for name in ("Experience", "Company", ""):
+        choice = row["properties"].get(name, {}).get("select")
+        if choice:
+            return choice["name"]
+    return ""
 
 
 def date(row, name):
@@ -324,8 +334,10 @@ def sync_timeline():
         # Every page sorts entries into ventures or software, so stop here rather
         # than publish an entry that silently drops out of the counts and filters.
         kind = select(row, "Kind").lower()
-        if kind not in ("venture", "software"):
-            sys.exit(f'Timeline entry "{title}" needs Kind set to Venture or Software in Notion.')
+        if not kind:
+            sys.exit(f'Timeline entry "{title}" needs a Kind set in Notion.')
+        if kind != "venture":
+            kind = "software"  # Web App, Automation and so on are all coloured as software
 
         # slugify() also cleans a hand-typed Slug, since it becomes part of a web address.
         slug = slugify(text(row, "Slug") or title)
@@ -334,7 +346,8 @@ def sync_timeline():
 
         # The text written inside a row's page is its case study. It's only published once
         # "Case study ready" is ticked, so a half-written one stays off the site.
-        if row["properties"].get("Case study ready", {}).get("checkbox"):
+        ready = row["properties"].get("Case Study") or row["properties"].get("Case study ready") or {}
+        if ready.get("checkbox"):
             print(f"  case study: {slug}")
             body = to_markdown(children_of(row["id"]), "work", slug, downloads)
             left = placeholders(body)
@@ -342,7 +355,7 @@ def sync_timeline():
                 sys.exit(
                     f'The case study "{title}" still has unfinished [brackets]:\n  '
                     + "\n  ".join(left)
-                    + '\nFinish them in Notion, or untick "Case study ready".'
+                    + '\nFinish them in Notion, or untick "Case Study".'
                 )
             if body.strip():
                 studies.append((slug, f"---\ntitle: {json.dumps(title, ensure_ascii=False)}\n---\n\n{body}"))
@@ -359,6 +372,8 @@ def sync_timeline():
                 "month": select(row, "Month"),
                 "year": text(row, "Year"),
                 "featured": checkbox(row, "Featured"),
+                # Which experience the project belongs to (matched on the Experiences page).
+                "experience": experience(row),
                 "missing": linked_text(row, "What was missing"),
                 "built": linked_text(row, "What I built"),
                 "differently": linked_text(row, "What I'd do differently"),

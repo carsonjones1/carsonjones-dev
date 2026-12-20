@@ -1,5 +1,5 @@
 ---
-title: "Nourish to Flourish portal accounts"
+title: "Nourish to Flourish Account Creation"
 ---
 
 ## The result
@@ -8,7 +8,7 @@ One checkbox in Excel now creates a participant's portal account and sends their
 
 ## The Inspiration
 
-I first implemented a “checkbox trigger” when I was building a [custom calendar for Run With Christ](https://carsonjones.dev/timeline/#rwc-columbia-calendar-automation). In that system, a checkbox tick immediately triggered a Google Apps Script that created the calendar event. I like the simplicity of ticking a checkbox and thought it was very user-friendly, so that’s why I went with the same idea here.
+I first implemented a “checkbox trigger” when I was building a [custom calendar for Run With Christ](https://carsonjones.dev/projects/#rwc-columbia-calendar-automation). In that system, a checkbox tick immediately triggered a Google Apps Script that created the calendar event. I like the simplicity of ticking a checkbox and thought it was very user-friendly, so that’s why I went with the same idea here.
 
 ## The Missing Piece
 

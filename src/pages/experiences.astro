@@ -1,0 +1,272 @@
+---
+import Base from '../layouts/Base.astro';
+import { sections } from '../data/experiences.js';
+import { timeline } from '../data/timeline.js';
+---
+
+<Base title="Experiences" description="Where Carson Jones has worked, led and studied.">
+  <div class="column page">
+    <section class="intro">
+      <h1>Experiences</h1>
+      <p>Where I've worked, led and studied. Open one to see what I did there and the projects that came out of it.</p>
+    </section>
+
+    {
+      sections.map((section) => (
+        <section>
+          <h2>{section.title}</h2>
+          <ul class="list">
+            {section.items.map((item) => {
+              const projects = timeline.filter((entry) => entry.experience === item.match);
+              return (
+                <li id={item.id}>
+                  <details>
+                    <summary>
+                      <span class="who">
+                        <span class="name">{item.name}</span>
+                        <span class="role">{item.roles.map((role) => role.title).join(' · ')}</span>
+                      </span>
+                      <span class="when">
+                        <span>{item.dates}</span>
+                        <span>{item.place}</span>
+                      </span>
+                      <span class="sign" aria-hidden="true" />
+                    </summary>
+                    <div class="body">
+                      {item.roles.map((role, i) => (
+                        <div>
+                          {item.roles.length > 1 && (
+                            <h3>
+                              {role.title} <span>{role.dates}</span>
+                            </h3>
+                          )}
+                          <ul class="points">
+                            {role.points.map((point) => (
+                              <li>{point}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                      {projects.length > 0 && (
+                        <div>
+                          <h3>Projects</h3>
+                          <ul class="projects">
+                            {projects.map((entry) => (
+                              <li>
+                                <a href={entry.study || `/projects/#${entry.id}`}>{entry.title} →</a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</Base>
+
+<script>
+  import { smoothDetails } from '../scripts/smooth-details.js';
+
+  // A link such as /experiences/#stang-detailing opens that card.
+  function openLinked() {
+    const item = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const box = item?.querySelector('details');
+    if (!box) return;
+    box.open = true;
+    item!.scrollIntoView();
+  }
+  openLinked();
+  addEventListener('hashchange', openLinked);
+
+  smoothDetails('.list details', '.body');
+</script>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: 40px 0 24px;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  h1 {
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 2.5rem);
+  }
+
+  .intro p {
+    color: var(--muted);
+  }
+
+  h2 {
+    margin-bottom: 16px;
+    font-size: clamp(1.4rem, 1.2rem + 1vw, 1.75rem);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list > li {
+    scroll-margin-top: 110px;
+  }
+
+  details {
+    display: flow-root;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
+    border-radius: 14px;
+    background: #fffefc;
+    box-shadow: 0 8px 22px rgb(42 35 32 / 0.1);
+  }
+
+  summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 8px 14px;
+    padding: 18px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .who,
+  .when {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .name {
+    font-family: var(--serif);
+    font-size: 1.1875rem;
+    line-height: 1.3;
+  }
+
+  summary:hover .name {
+    color: var(--accent);
+  }
+
+  .role {
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--ink-soft);
+  }
+
+  .when {
+    grid-row: 2;
+    font-size: 0.875rem;
+    color: var(--faint);
+  }
+
+  .sign {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .sign::before {
+    content: '+';
+    font-size: 1.625rem;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  details[open]:not(.is-closing) .sign::before {
+    content: '−';
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0 18px;
+    padding: 16px 0 20px;
+    border-top: 1px solid var(--rule);
+  }
+
+  h3 {
+    margin-bottom: 6px;
+    font-size: 1rem;
+  }
+
+  h3 span {
+    font-family: var(--sans);
+    font-size: 0.875rem;
+    color: var(--faint);
+  }
+
+  .points {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 1.1em;
+    font-size: 1.0625rem;
+    color: var(--ink-soft);
+  }
+
+  .projects {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .projects a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  @media (min-width: 720px) {
+    .page {
+      padding-top: 64px;
+      gap: 52px;
+    }
+
+    summary {
+      grid-template-columns: minmax(0, 1fr) auto 28px;
+      gap: 24px;
+      padding: 24px 28px;
+    }
+
+    .name {
+      font-size: 1.3125rem;
+    }
+
+    .when {
+      grid-row: auto;
+      align-items: flex-end;
+      font-size: 1rem;
+    }
+
+    .sign {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .body {
+      margin: 0 28px;
+    }
+  }
+</style>

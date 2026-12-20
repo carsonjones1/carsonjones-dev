@@ -40,7 +40,7 @@ const projects = Object.fromEntries(timeline.map((e) => [e.id, { title: e.title,
     button.addEventListener('click', close);
 
     const link = make('a', 'project-card-link', project.study ? 'Read more →' : 'See it on the timeline →');
-    link.href = project.study || `/timeline/#${id}`;
+    link.href = project.study || `/projects/#${id}`;
 
     // The bar is the timer: when it has run down, the card goes. Hovering pauses it.
     const bar = make('span', 'project-card-bar');
@@ -65,7 +65,7 @@ const projects = Object.fromEntries(timeline.map((e) => [e.id, { title: e.title,
     const url = new URL(anchor.href);
     const id = url.hash.slice(1);
     const onThisSite = url.host === location.host || url.host === 'carsonjones.dev';
-    if (!onThisSite || url.pathname !== '/timeline/' || !Object.hasOwn(projects, id)) return;
+    if (!onThisSite || !['/projects/', '/timeline/'].includes(url.pathname) || !Object.hasOwn(projects, id)) return;
     click.preventDefault();
     show(id);
   });

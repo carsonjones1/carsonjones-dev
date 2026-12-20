@@ -36,14 +36,14 @@ const formatDate = (date: Date) =>
     <section>
       <div class="section-head">
         <h2>Recent projects</h2>
-        <a href="/timeline/">All projects →</a>
+        <a href="/projects/">All projects →</a>
       </div>
 
       <ul class="tiles">
         {
           featured.map((entry) => (
             <li data-rise>
-              <a class="tile" href={entry.study || `/timeline/#${entry.id}`}>
+              <a class="tile" href={entry.study || `/projects/#${entry.id}`}>
                 {entry.year && (
                   <span class="tile-year" aria-hidden="true">
                     ’{entry.year.slice(-2)}

@@ -22,7 +22,7 @@ const ventures = timeline.filter((entry) => entry.kind === 'venture');
             {entry.study ? (
               <a href={entry.study}>Read more →</a>
             ) : (
-              entry.details.length > 0 && <a href={`/timeline/#${entry.id}`}>The story →</a>
+              entry.details.length > 0 && <a href={`/projects/#${entry.id}`}>The story →</a>
             )}
           </li>
         ))
