@@ -140,6 +140,20 @@
     "title": "Education",
     "items": [
       {
+        "id": "international-american-university-iau-madrid",
+        "name": "International American University (IAU) Madrid",
+        "match": "International American University (IAU) Madrid",
+        "place": "Madrid, Spain",
+        "dates": "January 2027 – Present",
+        "roles": [
+          {
+            "title": "Incoming Student",
+            "dates": "January 2027 – Present",
+            "points": []
+          }
+        ]
+      },
+      {
         "id": "university-of-south-carolina",
         "name": "University of South Carolina",
         "match": "University of South Carolina",
