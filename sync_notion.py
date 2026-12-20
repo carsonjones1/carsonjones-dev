@@ -479,6 +479,14 @@ def sync_experiences():
         )
 
     items.sort(key=lambda item: item[1], reverse=True)
+
+    # One place can have a card in two sections (studies and leadership at one university).
+    # Each card needs its own address; the first section on the page keeps the short one.
+    taken = set()
+    for section, _, item in sorted(items, key=lambda item: item[0] != "Education"):
+        if item["id"] in taken:
+            item["id"] += "-" + slugify(section)
+        taken.add(item["id"])
     output = [{"title": title, "items": [item for section, _, item in items if section == title]} for title in sections]
     output = [section for section in output if section["items"]]
 
