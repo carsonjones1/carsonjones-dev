@@ -24,6 +24,8 @@ git push
 
 Progress shows under the **Actions** tab of the GitHub repository; it takes a minute or two.
 
+**To update the live site:** edit in Notion, then run `py sync_notion.py` in a terminal. It syncs, checks that the site builds, and publishes. Add `--preview` to update the files without publishing.
+
 ## Where things live
 
 | To change… | Edit |

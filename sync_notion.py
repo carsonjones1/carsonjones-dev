@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -48,6 +49,67 @@ EXPERIENCES_FILE = ROOT / "src" / "data" / "experiences.json"
 WRITING_DIR = ROOT / "src" / "content" / "writing"
 IMAGES_DIR = ROOT / "public" / "images"  # each kind of page gets its own folder in here
 WORK_DIR = ROOT / "src" / "content" / "work"  # case studies
+
+
+# --- Publishing ---------------------------------------------------------------
+
+# Everything the sync writes. Publishing commits these and nothing else.
+SYNCED = [
+    "src/data/timeline.json",
+    "src/data/experiences.json",
+    "src/content/work",
+    "src/content/writing",
+    "public/images",
+]
+
+
+def should_publish():
+    """Publish when you run the sync yourself in a terminal. When a tool runs it there is no
+    terminal, so it only updates the files. --publish and --preview decide it either way."""
+    if "--preview" in sys.argv:
+        return False
+    return "--publish" in sys.argv or (sys.stdin.isatty() and sys.stdout.isatty())
+
+
+def git(*args, check=True):
+    done = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if check and done.returncode:
+        sys.exit(f"Not published. `git {' '.join(args)}` failed:\n{done.stderr.strip()}")
+    return done
+
+
+def on_main():
+    return git("branch", "--show-current").stdout.strip() == "main"
+
+
+def catch_up():
+    """Bring in anything published from elsewhere before writing new files."""
+    if on_main():
+        git("fetch", "--quiet", "origin")
+        git("merge", "--quiet", "--ff-only", "origin/main")
+
+
+def publish():
+    if not on_main():
+        print("Not published: this folder isn't on the main branch.")
+        return
+
+    # A site that doesn't build never gets pushed.
+    print("Checking that the site builds...")
+    npm = shutil.which("npm")
+    if not npm or subprocess.run([npm, "run", "build"], cwd=ROOT, capture_output=True).returncode:
+        sys.exit("Not published: the site didn't build. Run `npm run build` to see why.")
+
+    paths = [path for path in SYNCED if (ROOT / path).exists()]
+    git("add", "--all", "--", *paths)
+    if git("diff", "--cached", "--quiet", "--", *paths, check=False).returncode:
+        git("commit", "--quiet", "-m", "Update content from Notion", "--", *paths)
+
+    if git("rev-list", "--count", "origin/main..main").stdout.strip() == "0":
+        print("Nothing changed, so there was nothing to publish.")
+        return
+    git("push", "--quiet", "origin", "main")
+    print("Published. https://carsonjones.dev updates in a minute or two.")
 
 
 # --- Talking to Notion --------------------------------------------------------
@@ -542,7 +604,16 @@ if __name__ == "__main__":
     if missing:
         sys.exit(f"Add {', '.join(missing)} to the .env file first (see .env.example).")
 
+    # Some Windows terminals can't print characters such as dashes and arrows.
+    sys.stdout.reconfigure(errors="replace")
+    publishing = should_publish()
+    if publishing:
+        catch_up()
+
     sync_timeline()
     sync_experiences()
     sync_writing()
-    print("Done. Run `npm run dev` to see the changes.")
+    if publishing:
+        publish()
+    else:
+        print("Files updated, nothing published. Run `npm run dev` to see the changes.")
