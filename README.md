@@ -33,7 +33,7 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 | Timeline order | each entry's **Month** and **Year** (within a month, the newest Notion entry shows first) |
 | Hide or show an entry | untick or tick **Visible** on its Timeline row, then `py sync_notion.py` |
 | Case studies | write inside an entry's page in the **Timeline** database, tick **Case Study**, then `py sync_notion.py` |
-| Experiences | edit `src/data/experiences.js`. A project is listed under one when its **Company** in Notion matches that experience's `match` name |
+| Experiences | edit the **Experiences** database in Notion (bullet points go inside each row's page), then `py sync_notion.py`. A project is listed under an experience when its **Company** matches the name ("LLC" is ignored) |
 | Blog posts | the **Writing** database in Notion, then `py sync_notion.py` |
 | Colours, fonts, column width | the top of `src/styles/global.css` |
 | Header, navigation, footer | `src/layouts/Base.astro` |

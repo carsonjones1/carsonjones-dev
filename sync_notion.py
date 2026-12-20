@@ -3,6 +3,7 @@ Pull the site's content out of Notion and save it where Astro reads it.
 
     Timeline database  ->  src/data/timeline.json
     Timeline pages     ->  src/content/work/<slug>.md     (+ images in public/images/work/)
+    Experiences database -> src/data/experiences.json
     Writing database   ->  src/content/writing/<slug>.md  (+ images in public/images/writing/)
 
 Run it from the project folder:
@@ -31,6 +32,8 @@ load_dotenv()
 TOKEN = os.environ.get("NOTION_TOKEN")
 TIMELINE_ID = os.environ.get("NOTION_TIMELINE_ID")
 WRITING_ID = os.environ.get("NOTION_WRITING_ID")
+# Has a default so an older .env file keeps working.
+EXPERIENCES_ID = os.environ.get("NOTION_EXPERIENCES_ID") or "43ced26f-6bd0-80e3-b310-000b5453e19d"
 
 API = "https://api.notion.com/v1"
 HEADERS = {
@@ -41,6 +44,7 @@ HEADERS = {
 
 ROOT = Path(__file__).parent
 TIMELINE_FILE = ROOT / "src" / "data" / "timeline.json"
+EXPERIENCES_FILE = ROOT / "src" / "data" / "experiences.json"
 WRITING_DIR = ROOT / "src" / "content" / "writing"
 IMAGES_DIR = ROOT / "public" / "images"  # each kind of page gets its own folder in here
 WORK_DIR = ROOT / "src" / "content" / "work"  # case studies
@@ -149,6 +153,11 @@ def experience(row):
         if choice:
             return choice["name"]
     return ""
+
+
+def company_key(name):
+    """'Stang Detailing LLC' and 'Stang Detailing' are the same place."""
+    return re.sub(r",?\s+(LLC|Inc\.?)$", "", name.strip(), flags=re.IGNORECASE)
 
 
 def date(row, name):
@@ -373,7 +382,7 @@ def sync_timeline():
                 "year": text(row, "Year"),
                 "featured": checkbox(row, "Featured"),
                 # Which experience the project belongs to (matched on the Experiences page).
-                "experience": experience(row),
+                "experience": company_key(experience(row)),
                 "missing": linked_text(row, "What was missing"),
                 "built": linked_text(row, "What I built"),
                 "differently": linked_text(row, "What I'd do differently"),
@@ -390,6 +399,91 @@ def sync_timeline():
 
     save_pages(WORK_DIR, "work", studies, downloads)
     print(f"Case studies: {len(studies)} pages, {len(downloads)} images -> {WORK_DIR.relative_to(ROOT)}")
+
+
+def date_range(start, end):
+    """('2025-06-01', None) -> 'June 2025 – Present'. Dates arrive as 'YYYY-MM-DD'."""
+    def words(day):
+        return f"{MONTHS[int(day[5:7]) - 1]} {day[:4]}"
+
+    if not start:
+        return words(end) if end else ""
+    if not end:
+        return f"{words(start)} – Present"
+    if start[:4] == end[:4]:  # "May – August 2026"
+        return words(end) if start[:7] == end[:7] else f"{MONTHS[int(start[5:7]) - 1]} – {words(end)}"
+    return f"{words(start)} – {words(end)}"
+
+
+def sync_experiences():
+    sections = ["Work experience", "Leadership", "Education"]  # the order on the page
+    places = {}  # (section, name) -> its roles
+
+    for row in query_all(EXPERIENCES_ID):
+        name = text(row, "Name").strip()
+        if not name:
+            continue
+        if not checkbox(row, "Visible"):
+            print(f"  hidden: {name}")
+            continue
+        section = select(row, "Section")
+        if not section:
+            sys.exit(f'Experience "{name}" needs a Section set in Notion.')
+        if section not in sections:
+            sections.append(section)
+
+        # The bullet points are whatever is written inside the row's page.
+        points = []
+        for block in children_of(row["id"]):
+            kind = block["type"]
+            words = plain(block.get(kind, {}).get("rich_text", [])).strip()
+            if words:
+                points.append(words)
+            left = placeholders(words)
+            if left:
+                sys.exit(f'Experience "{name}" still has unfinished [brackets]: {", ".join(left)}')
+
+        places.setdefault((section, name), []).append(
+            {
+                "title": text(row, "Role"),
+                "place": text(row, "Location"),
+                "start": date(row, "Start"),
+                "end": date(row, "End"),
+                "points": points,
+            }
+        )
+
+    items = []  # (section, sort key, experience)
+    for (section, name), roles in places.items():
+        roles.sort(key=lambda role: role["start"] or "", reverse=True)  # newest role first
+        starts = [role["start"] for role in roles if role["start"]]
+        ends = [role["end"] for role in roles]
+        start = min(starts) if starts else None
+        end = None if None in ends else max(ends)  # any role without an end is still going
+        items.append(
+            (
+                section,
+                (end is None, start or ""),  # current ones first, then the most recently started
+                {
+                    "id": slugify(company_key(name)),
+                    "name": name,
+                    "match": company_key(name),
+                    "place": next((role["place"] for role in roles if role["place"]), ""),
+                    "dates": date_range(start, end),
+                    "roles": [
+                        {"title": r["title"], "dates": date_range(r["start"], r["end"]), "points": r["points"]}
+                        for r in roles
+                    ],
+                },
+            )
+        )
+
+    items.sort(key=lambda item: item[1], reverse=True)
+    output = [{"title": title, "items": [item for section, _, item in items if section == title]} for title in sections]
+    output = [section for section in output if section["items"]]
+
+    EXPERIENCES_FILE.write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Experiences: {len(items)} entries -> {EXPERIENCES_FILE.relative_to(ROOT)}")
 
 
 def sync_writing():
@@ -435,5 +529,6 @@ if __name__ == "__main__":
         sys.exit(f"Add {', '.join(missing)} to the .env file first (see .env.example).")
 
     sync_timeline()
+    sync_experiences()
     sync_writing()
     print("Done. Run `npm run dev` to see the changes.")
