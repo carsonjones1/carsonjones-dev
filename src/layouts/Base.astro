@@ -1,5 +1,4 @@
 ---
-import { timeline } from '../data/timeline.js';
 // The frame every page shares: fonts, header, navigation and footer.
 // A page wraps its content in <Base title="...">…</Base>.
 import 'lenis/dist/lenis.css';
@@ -26,7 +25,6 @@ const nameParts = site.name.split(' ').map((word, i, words) => ({
 const nav = [
   { href: '/projects/', label: 'Projects' },
   { href: '/experiences/', label: 'Experiences' },
-  ...(timeline.some((entry) => entry.kind === 'venture') ? [{ href: '/ventures/', label: 'Ventures' }] : []),
   { href: '/case-studies/', label: 'Case Studies' },
   ...(site.showWriting ? [{ href: '/writing/', label: 'Writing' }] : []),
 ];

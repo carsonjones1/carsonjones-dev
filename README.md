@@ -29,7 +29,7 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 | To change… | Edit |
 |---|---|
 | Your links (email, LinkedIn, Instagram, résumé) | `src/data/site.js` |
-| Timeline entries, ventures, homepage "Things I've built" | the **Timeline** database in Notion, then `py sync_notion.py` |
+| Projects and the homepage's "Recent projects" | the **Timeline** database in Notion, then `py sync_notion.py` |
 | Timeline order | each entry's **Month** and **Year** (within a month, the newest Notion entry shows first) |
 | Hide or show an entry | untick or tick **Visible** on its Timeline row, then `py sync_notion.py` |
 | Case studies | write inside an entry's page in the **Timeline** database, tick **Case Study**, then `py sync_notion.py` |
