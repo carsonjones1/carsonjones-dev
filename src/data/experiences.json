@@ -8,10 +8,12 @@
         "match": "Stang Detailing",
         "place": "Cincinnati, OH",
         "dates": "July 2026 – Present",
+        "start": "2026-07-01",
         "roles": [
           {
             "title": "Web Developer",
             "dates": "July 2026 – Present",
+            "start": "2026-07-01",
             "points": [
               "Rebuilt the company’s booking platform as a custom front end (HTML, CSS) on GitHub and Vercel, with Python API integrations to the Wix back-end, using AI-assisted development.",
               "Optimized the booking flow into 4 steps with add-on upsells, boosting average order value 106% ($310 to $640) and booking volume 15%, measured through back-end analytics.",
@@ -26,10 +28,12 @@
         "match": "Bridge Street Health",
         "place": "Cincinnati, OH",
         "dates": "June 2025 – Present",
+        "start": "2025-06-01",
         "roles": [
           {
             "title": "Finance & Operations Lead",
             "dates": "June 2025 – Present",
+            "start": "2025-06-01",
             "points": [
               "Built an AI-assisted workflow automation connecting Wix, Mailchimp, and Canva via API integrations, saving 4 hours/week.",
               "Managed monthly close across 550+ transactions and built cash-flow models on $400K+ in annual activity that guided owner capital draw decisions.",
@@ -44,10 +48,12 @@
         "match": "Darla Moore School of Business",
         "place": "Columbia, SC",
         "dates": "March 2025 – Present",
+        "start": "2025-03-01",
         "roles": [
           {
             "title": "Assistant Director",
             "dates": "March 2026 – Present",
+            "start": "2026-03-01",
             "points": [
               "Led a 7-member leadership team through weekly meetings and structured feedback to support a 40-member ambassador team.",
               "Designed and deployed custom Google Apps Script web apps that automated workforce scheduling for the entire ambassador team, cutting scheduling time from 15 hours/month to 3 hours/month through simple, intuitive interfaces.",
@@ -57,6 +63,7 @@
           {
             "title": "Student Ambassador",
             "dates": "March 2025 – March 2026",
+            "start": "2025-03-01",
             "points": [
               "Delivered 100+ personalized tours and evaluated 300+ applicants over multiple hiring cycles to build ambassador classes."
             ]
@@ -69,10 +76,12 @@
         "match": "Crossroads Church",
         "place": "Cincinnati, OH",
         "dates": "May – August 2026",
+        "start": "2026-05-01",
         "roles": [
           {
             "title": "Production & Operations Intern",
             "dates": "May – August 2026",
+            "start": "2026-05-01",
             "points": [
               "Operationalized a cross-functional planning framework aligning creative, production, communications, and marketing teams across a recurring 9-week event cycle.",
               "Built and deployed a custom feedback app (Supabase, Claude Code, HTML, CSS) that collected hundreds of responses, analyzing trends to shape fall launch direction."
@@ -86,10 +95,12 @@
         "match": "QueenCityKicks",
         "place": "Cincinnati, OH",
         "dates": "October 2020 – May 2025",
+        "start": "2020-10-01",
         "roles": [
           {
             "title": "Founder & Owner",
             "dates": "October 2020 – May 2025",
+            "start": "2020-10-01",
             "points": [
               "Scaled a resale business to $220K+ in revenue across 1,100 transactions and 350+ SKUs, with custom inventory automation."
             ]
@@ -107,10 +118,12 @@
         "match": "Run With Christ Columbia",
         "place": "Columbia, SC",
         "dates": "September 2025 – Present",
+        "start": "2025-09-01",
         "roles": [
           {
             "title": "Founder & President",
             "dates": "September 2025 – Present",
+            "start": "2025-09-01",
             "points": [
               "Launched the Columbia chapter of Run With Christ, growing a 300+ member community from the ground up, leading a 7-person leadership team, and hosting weekly community events to connect individuals across the city through faith and fitness."
             ]
@@ -123,10 +136,12 @@
         "match": "Carolina Finance and Investment Association",
         "place": "Columbia, SC",
         "dates": "December 2024 – April 2025",
+        "start": "2024-12-01",
         "roles": [
           {
             "title": "Freshman Finance Academy Member",
             "dates": "December 2024 – April 2025",
+            "start": "2024-12-01",
             "points": [
               "Admitted as one of the 20 top-performing freshman finance majors into a competitive financial accelerator, gaining early exposure to the finance industry, culminating in a capstone M&A sell-side presentation on Skechers to finance faculty members.",
               "Completed deliverables on financial markets and statement analysis, augmented through Bloomberg Terminals and Capital IQ software."
@@ -145,10 +160,12 @@
         "match": "International American University (IAU) Madrid",
         "place": "Madrid, Spain",
         "dates": "January 2027 – Present",
+        "start": "2027-01-22",
         "roles": [
           {
             "title": "Incoming Student",
             "dates": "January 2027 – Present",
+            "start": "2027-01-22",
             "points": []
           }
         ]
@@ -159,10 +176,12 @@
         "match": "University of South Carolina",
         "place": "Columbia, SC",
         "dates": "August 2024 – May 2028",
+        "start": "2024-08-01",
         "roles": [
           {
             "title": "B.S. in Business Administration, Darla Moore School of Business",
             "dates": "August 2024 – May 2028",
+            "start": "2024-08-01",
             "points": [
               "Majors: Finance, Operations & Supply Chain Management",
               "Minors: Information Technology, Business Analytics",

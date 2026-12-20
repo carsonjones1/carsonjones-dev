@@ -63,7 +63,7 @@
     "summary": "A custom booking site that doubled average order value.",
     "month": "September",
     "year": "2026",
-    "featured": true,
+    "featured": false,
     "experience": "Stang Detailing",
     "missing": "The original Wix site buried service add-ons and made booking clunky, which kept average order value low.",
     "built": "Rebuilt Stang Detailing's booking site as a custom HTML/CSS front end on GitHub and Vercel, with Python API calls and form handling connected to the Wix backend for bookings and payments. A 4-step booking flow with add-ons surfaced throughout lifted average order value 106% ($310 to $640) and booking volume 15%. Claude Code agents check the site for bugs and fix them daily.",

@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { sections } from '../data/experiences.js';
 import { timeline } from '../data/timeline.js';
+import { shownDates } from '../data/starts-in.js';
 ---
 
 <Base title="Experiences" description="Where Carson Jones has worked, led and studied.">
@@ -27,7 +28,9 @@ import { timeline } from '../data/timeline.js';
                         <span class="role">{item.roles.map((role) => role.title).join(' · ')}</span>
                       </span>
                       <span class="when">
-                        <span>{item.dates}</span>
+                        <span data-start={item.start} data-dates={item.dates}>
+                          {shownDates(item.dates, item.start)}
+                        </span>
                         <span>{item.place}</span>
                       </span>
                       <span class="sign" aria-hidden="true" />
@@ -37,7 +40,10 @@ import { timeline } from '../data/timeline.js';
                         <div>
                           {item.roles.length > 1 && (
                             <h3>
-                              {role.title} <span>{role.dates}</span>
+                              {role.title}{' '}
+                              <span data-start={role.start} data-dates={role.dates}>
+                                {shownDates(role.dates, role.start)}
+                              </span>
                             </h3>
                           )}
                           <ul class="points">
@@ -73,6 +79,12 @@ import { timeline } from '../data/timeline.js';
 
 <script>
   import { smoothDetails } from '../scripts/smooth-details.js';
+  import { shownDates } from '../data/starts-in.js';
+
+  // The page may have been built before something started; check against today's date.
+  for (const span of document.querySelectorAll<HTMLElement>('[data-start]')) {
+    span.textContent = shownDates(span.dataset.dates!, span.dataset.start!);
+  }
 
   // A link such as /experiences/#stang-detailing opens that card.
   function openLinked() {

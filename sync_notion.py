@@ -470,8 +470,14 @@ def sync_experiences():
                     "match": company_key(name),
                     "place": next((role["place"] for role in roles if role["place"]), ""),
                     "dates": date_range(start, end),
+                    "start": start,
                     "roles": [
-                        {"title": r["title"], "dates": date_range(r["start"], r["end"]), "points": r["points"]}
+                        {
+                            "title": r["title"],
+                            "dates": date_range(r["start"], r["end"]),
+                            "start": r["start"],
+                            "points": r["points"],
+                        }
                         for r in roles
                     ],
                 },
