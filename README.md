@@ -29,10 +29,10 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 | To change… | Edit |
 |---|---|
 | Your links (email, LinkedIn, Instagram, résumé) | `src/data/site.js` |
-| Projects and the homepage's "Recent projects" | the **Timeline** database in Notion, then `py sync_notion.py` |
-| Timeline order | each entry's **Month** and **Year** (within a month, the newest Notion entry shows first) |
-| Hide or show an entry | untick or tick **Visible** on its Timeline row, then `py sync_notion.py` |
-| Case studies | write inside an entry's page in the **Timeline** database, tick **Case Study**, then `py sync_notion.py` |
+| Projects and the homepage's "Recent projects" | the **Projects** database in Notion, then `py sync_notion.py` |
+| Project order | each entry's **Month** and **Year** (within a month, the newest Notion entry shows first) |
+| Hide or show an entry | untick or tick **Visible** on its Projects row, then `py sync_notion.py` |
+| Case studies | write inside an entry's page in the **Projects** database, tick **Case Study**, then `py sync_notion.py` |
 | Experiences | edit the **Experiences** database in Notion (bullet points go inside each row's page), then `py sync_notion.py`. A project is listed under an experience when its **Company** matches the name ("LLC" is ignored) |
 | Blog posts | the **Writing** database in Notion, then `py sync_notion.py` |
 | Colours, fonts, column width | the top of `src/styles/global.css` |
