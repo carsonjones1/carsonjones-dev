@@ -26,6 +26,17 @@ Progress shows under the **Actions** tab of the GitHub repository; it takes a mi
 
 **To update the live site:** edit in Notion, then run `py sync_notion.py` in a terminal. It syncs, checks that the site builds, and publishes. Add `--preview` to update the files without publishing.
 
+## Analytics
+
+Visitor numbers come from Google Analytics. The dashboard is at https://analytics.google.com
+and only your Google account can see it.
+
+- **Turn it on:** create a property with a web data stream for `https://carsonjones.dev`, then put its
+  Measurement ID in `analytics` in `src/data/site.js` and publish.
+- **What it tracks:** visitors, pages (including each case study), traffic sources, countries and devices,
+  plus `resume_click`, `email_click` and `linkedin_click` events.
+- **Don't count yourself:** open `https://carsonjones.dev/?notrack` once on each of your devices.
+
 ## Where things live
 
 | To change… | Edit |

@@ -127,6 +127,32 @@ const nav = [
       <Connect />
       <p class="legal">© {new Date().getFullYear()} {site.name} · {site.location}</p>
     </footer>
+    {
+      site.analytics && (
+        <script is:inline define:vars={{ id: site.analytics }}>
+          // Only the live site is counted, never local previews. Opening the site with
+          // ?notrack stops this browser being counted (?track undoes it).
+          (function () {
+            try {
+              if (location.search === '?notrack') localStorage.setItem('notrack', '1');
+              if (location.search === '?track') localStorage.removeItem('notrack');
+              if (localStorage.getItem('notrack')) return;
+            } catch (e) {}
+            if (location.hostname !== 'carsonjones.dev') return;
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function () {
+              window.dataLayer.push(arguments);
+            };
+            window.gtag('js', new Date());
+            window.gtag('config', id);
+            var script = document.createElement('script');
+            script.async = true;
+            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+            document.head.appendChild(script);
+          })();
+        </script>
+      )
+    }
   </body>
 </html>
 
@@ -178,6 +204,18 @@ const nav = [
   addEventListener('scroll', queueUpdate, { passive: true });
   addEventListener('resize', queueUpdate);
   update(); // in case the page loads already scrolled (e.g. after a refresh)
+
+  // Counts clicks on the links that matter most. Page views are counted automatically;
+  // these show up in the dashboard as events. Does nothing while analytics is off.
+  addEventListener('click', (event) => {
+    const link = (event.target as Element).closest?.('a');
+    if (!link) return;
+    const name = link.pathname === '/resume.pdf' ? 'resume'
+      : link.protocol === 'mailto:' ? 'email'
+      : link.hostname.endsWith('linkedin.com') ? 'linkedin'
+      : '';
+    if (name) (window as any).gtag?.('event', `${name}_click`);
+  });
 </script>
 
 <style>
