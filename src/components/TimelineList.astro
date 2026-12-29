@@ -24,6 +24,11 @@ const dated = timeline.some((entry) => when(entry));
       const Row = open ? 'summary' : 'div';
       return (
         <li id={prefix + entry.id} class:list={['entry', entry.kind]} data-kind={entry.kind}>
+          {experienceFor(entry) && (
+            <a class="from-link" href={`/experiences/#${experienceFor(entry).id}`}>
+              {experienceFor(entry).name} →
+            </a>
+          )}
           <Box>
             <Row class="row">
               {dated && <span class="year">{when(entry)}</span>}
@@ -45,18 +50,12 @@ const dated = timeline.some((entry) => when(entry));
                 ))}
               </dl>
             )}
+            {entry.study && (
+              <a class="study-link" href={entry.study} aria-label={`Read more about ${entry.title}`}>
+                Read more →
+              </a>
+            )}
           </Box>
-          {experienceFor(entry) && (
-                <a class="from-link" href={`/experiences/#${experienceFor(entry).id}`}>
-                  Part of {experienceFor(entry).name} →
-                </a>
-              )}
-          {/* Outside the expanding box, so it shows whether the entry is open or closed. */}
-          {entry.study && (
-            <a class="study-link" href={entry.study} aria-label={`Read more about ${entry.title}`}>
-              Read more →
-            </a>
-          )}
         </li>
       );
     })
@@ -122,6 +121,10 @@ const dated = timeline.some((entry) => when(entry));
     height: 13px;
     border-radius: 50%;
     background: var(--ink);
+  }
+
+  .entry:has(> .from-link)::before {
+    top: 56px;
   }
 
   .entry.software::before {
@@ -198,13 +201,19 @@ const dated = timeline.some((entry) => when(entry));
     background: var(--paper-deep);
   }
 
+  /* The experience sits above the title, so the row and its dot move down to match. */
   .from-link {
     display: flex;
+    width: fit-content;
     align-items: center;
-    min-height: 44px;
-    margin: -12px 0 4px;
-    font-size: 1rem;
+    min-height: 36px;
+    margin-top: 8px;
+    font-size: 0.9375rem;
     font-weight: 600;
+  }
+
+  .from-link + * .row {
+    padding-top: 4px;
   }
 
   .study-link {
@@ -214,6 +223,11 @@ const dated = timeline.some((entry) => when(entry));
     font-size: 1.0625rem;
     font-weight: 600;
     margin: -12px 0 8px;
+  }
+
+  details .study-link {
+    display: flex;
+    width: fit-content;
   }
 
   /* Entries ease in when a filter brings them back. */
@@ -257,6 +271,14 @@ const dated = timeline.some((entry) => when(entry));
     .entry::before {
       left: -36px;
       top: 30px;
+    }
+
+    .entry:has(> .from-link)::before {
+      top: 56px;
+    }
+
+    .from-link + * .row {
+      padding-top: 4px;
     }
 
     .row {

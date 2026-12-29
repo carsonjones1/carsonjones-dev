@@ -17,7 +17,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
 <Base title="Projects" description="Everything Carson Jones has built, and what was missing each time.">
   <div class="column page">
     <section class="intro">
-      <h1>Everything I've built</h1>
+      <h1>What I've been working on</h1>
       <p>
         A journey through the various projects that I've taken on over the last few years. A lot of these revolve around
         software and automation, but there's a little bit of everything in here.
@@ -49,39 +49,45 @@ const inMonths = (entry: { month?: string; year?: string }) =>
           <article id={`card-${entry.id}`} class="slide" data-id={entry.id} data-kind={entry.kind} data-months={inMonths(entry)}>
             <div class="card">
               <div class="inner">
-              <span class:list={['eyebrow', { 'is-software': entry.kind === 'software' }]}>
-                {[[entry.month, entry.year].filter(Boolean).join(' '), entry.label].filter(Boolean).join(' · ')}
-              </span>
+              <p class="meta">
+                <span>{[entry.month, entry.year].filter(Boolean).join(' ')}</span>
+                <span class:list={['kind', { 'is-software': entry.kind === 'software' }]}>{entry.label}</span>
+              </p>
               <h2>{entry.title}</h2>
               <p class="summary">{entry.summary}</p>
-              {entry.study && (
-                <a class="study" href={entry.study}>
-                  Read more →
-                </a>
-              )}
-              {entry.details.length > 0 && (
-                <>
-                  <button type="button" class="open-story" aria-expanded="false" aria-controls="story">
-                    The story →
-                  </button>
-                  <template>
-                  <dl>
-                    {entry.details.map((detail) => (
-                      <div>
-                        <dt>{detail.label}</dt>
-                        <dd>
-                          {detail.parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+              {(experienceFor(entry) || entry.details.length > 0 || entry.study) && (
+                <div class="foot">
                   {experienceFor(entry) && (
                     <a class="from-link" href={`/experiences/#${experienceFor(entry).id}`}>
-                      Part of {experienceFor(entry).name} →
+                      <span>{experienceFor(entry).name}&nbsp;<span aria-hidden="true">→</span></span>
                     </a>
                   )}
-                  </template>
-                </>
+                  {(entry.details.length > 0 || entry.study) && (
+                    <>
+                      <button type="button" class="open-story" aria-expanded="false" aria-controls="story">
+                        The story
+                      </button>
+                      <template>
+                        {entry.details.length === 0 && <p class="summary">{entry.summary}</p>}
+                        <dl>
+                          {entry.details.map((detail) => (
+                            <div>
+                              <dt>{detail.label}</dt>
+                              <dd>
+                                {detail.parts.map((part) => (part.href ? <a href={part.href}>{part.text}</a> : part.text))}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                        {entry.study && (
+                          <a class="study" href={entry.study}>
+                            Read more →
+                          </a>
+                        )}
+                      </template>
+                    </>
+                  )}
+                </div>
               )}
               </div>
             </div>
@@ -137,17 +143,30 @@ const inMonths = (entry: { month?: string; year?: string }) =>
 
   // ---- The story panel. ----
   let telling: HTMLElement | null = null; // the project whose story is showing
+  // Wide screens have room for the story beside the cards, so it is always there (see the styles).
+  const wide = matchMedia('(min-width: 1240px)');
+
+  function setStory(button: Element | null | undefined, open: boolean) {
+    if (!button) return;
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Close panel' : 'The story';
+  }
+
+  function fill(slide: HTMLElement) {
+    const text = slide.querySelector('template');
+    panelTitle.textContent = slide.querySelector('h2')!.textContent;
+    // A project with nothing written yet shows its summary, so the panel is never empty.
+    panelBody.replaceChildren((text ? text.content : slide.querySelector('.summary')!).cloneNode(true));
+    panelBody.scrollTop = 0;
+  }
 
   function tell(slide: HTMLElement | null) {
-    const text = slide?.querySelector('template');
-    telling?.querySelector('.open-story')?.setAttribute('aria-expanded', 'false');
-    telling = text ? slide : null;
+    setStory(telling?.querySelector('.open-story'), false);
+    telling = slide?.querySelector('template') ? slide : null;
     page.classList.toggle('has-story', !!telling);
     if (!telling) return; // the old text stays while the panel slides away
-    telling.querySelector('.open-story')!.setAttribute('aria-expanded', 'true');
-    panelTitle.textContent = telling.querySelector('h2')!.textContent;
-    panelBody.replaceChildren(text!.content.cloneNode(true));
-    panelBody.scrollTop = 0;
+    setStory(telling.querySelector('.open-story'), true);
+    fill(telling);
   }
 
   function shut() {
@@ -170,6 +189,15 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && telling) shut();
   });
+
+  // The panel is a dialog only when it pops up over the page.
+  let beside: HTMLElement | null = null; // the project in the permanent panel
+  function dock() {
+    tell(null);
+    beside = null;
+    panel.setAttribute('role', wide.matches ? 'complementary' : 'dialog');
+  }
+  dock();
 
   // Feel. STEP: how far you scroll to move one card. EASE: how much of the remaining distance
   // the cards cover each frame. Keep it high enough that they stop when your scrolling does.
@@ -240,9 +268,11 @@ const inMonths = (entry: { month?: string; year?: string }) =>
       inner.inert = far > 0.5;
     });
     paintRail();
-    // An open story follows the card in the middle.
+    // The story follows the card in the middle.
     const middle = shown()[Math.round(clamp(target()))];
-    if (telling && middle !== telling) tell(middle);
+    if (wide.matches) {
+      if (middle && middle !== beside) fill((beside = middle));
+    } else if (telling && middle !== telling) tell(middle);
     const index = Math.round(clamp(target()));
     count.textContent = `${index + 1} / ${shown().length}`;
     bar.style.width = `${((index + 1) / shown().length) * 100}%`;
@@ -440,13 +470,16 @@ const inMonths = (entry: { month?: string; year?: string }) =>
       other.querySelector<HTMLElement>('.card')!.style.viewTransitionName = picked ? 'study-card' : '';
     }
   }
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.study')) {
-    link.addEventListener('click', () => {
-      const slide = link.closest<HTMLElement>('.slide')!;
-      tell(null);
-      choose(slide);
-      history.replaceState(history.state, '', `?view=cards#${slide.dataset.id}`); // so Back lands here
-    });
+  const remember = (slide: HTMLElement) => history.replaceState(history.state, '', `?view=cards#${slide.dataset.id}`); // so Back lands here
+  panelBody.addEventListener('click', (event) => {
+    if (!(event.target as Element).closest('.study')) return;
+    const slide = (wide.matches ? beside : telling)!;
+    tell(null);
+    choose(slide);
+    remember(slide);
+  });
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.slide .from-link')) {
+    link.addEventListener('click', () => remember(link.closest<HTMLElement>('.slide')!));
   }
 
   // Links such as /projects/#gather point at one project. The list handles that itself; the
@@ -468,6 +501,11 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   addEventListener('hashchange', () => {
     const index = linked();
     if (index >= 0 && !listShowing()) showCard(index);
+  });
+
+  wide.addEventListener('change', () => {
+    dock();
+    paint();
   });
 
   // Turning a tablet or resizing a window can swap the view.
@@ -567,7 +605,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     gap: 14px;
     width: 64px;
     flex-shrink: 0;
-    height: clamp(440px, 100svh - 300px, 620px);
+    height: clamp(400px, 100svh - 300px, 460px);
     padding-bottom: 8px;
     font-size: 0.75rem;
     color: var(--faint);
@@ -651,7 +689,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   .track {
     flex: 1;
     min-width: 0;
-    height: clamp(440px, 100svh - 300px, 620px);
+    height: clamp(400px, 100svh - 300px, 460px);
     overflow-x: hidden;
     overflow-y: auto;
     scroll-snap-type: y mandatory;
@@ -666,7 +704,7 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   .stage {
     position: sticky;
     top: 0;
-    height: clamp(440px, 100svh - 300px, 620px);
+    height: clamp(400px, 100svh - 300px, 460px);
     overflow: hidden;
   }
 
@@ -707,10 +745,10 @@ const inMonths = (entry: { month?: string; year?: string }) =>
   .inner {
     display: flex;
     flex-direction: column;
-    /* "safe" keeps the top reachable when a card is taller than the space. */
-    justify-content: safe center;
     gap: 12px;
     width: 100%;
+    /* "safe" keeps the top reachable when a card is taller than the space. */
+    justify-content: safe center;
     overflow-y: auto;
     cursor: auto;
   }
@@ -727,40 +765,82 @@ const inMonths = (entry: { month?: string; year?: string }) =>
     color: var(--ink-soft);
   }
 
-  .study,
-  .open-story {
-    display: inline-flex;
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    align-self: flex-start;
-    min-height: 44px;
-    flex-shrink: 0;
-    font-size: 1.0625rem;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: 0.9375rem;
+    color: var(--faint);
+  }
+
+  .kind {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--paper-deep);
+    font-size: 0.8125rem;
     font-weight: 600;
+    color: var(--ink-soft);
   }
 
-  /* Filled garnet, with the same corners as the card around it. */
-  .open-story {
-    min-height: 48px;
-    padding: 0 22px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--accent);
-    font-family: inherit;
-    color: #fff;
-    cursor: pointer;
-    transition: background-color 0.2s;
+  .kind.is-software {
+    color: var(--accent);
   }
 
-  .open-story:hover {
-    background: var(--accent-deep);
+  /* Sits at the bottom of the card: where the project came from, and the way into it. */
+  .foot {
+    display: flex;
+    align-items: center;
+    gap: 4px 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* On wide screens there is no button, so a card with no experience has no footer. */
+  @media (min-width: 1240px) {
+    .foot:not(:has(.from-link)) {
+      display: none;
+    }
   }
 
   .from-link {
-    display: flex;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .open-story {
+    min-height: 44px;
+    flex-shrink: 0;
+    margin-left: auto;
+    white-space: nowrap;
+    padding: 0 18px;
+    border: 1.5px solid var(--accent);
+    border-radius: 999px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .open-story:hover,
+  .open-story[aria-expanded='true'] {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .study {
+    display: inline-flex;
     align-items: center;
     min-height: 44px;
-    margin-top: 12px;
-    font-size: 1rem;
+    margin-top: 16px;
+    font-size: 1.0625rem;
     font-weight: 600;
   }
 
@@ -843,25 +923,27 @@ const inMonths = (entry: { month?: string; year?: string }) =>
       transition: translate 0.45s ease;
     }
 
-    .page.has-story {
+    .page:not([data-view='all']) {
       translate: -216px 0;
     }
 
-    .backdrop {
+    .backdrop,
+    .open-story,
+    .close {
       display: none;
     }
 
     .story {
       position: absolute;
-      inset: 0 auto 0 calc(100% + 32px);
+      inset: 0 auto -68px calc(100% + 32px);
       width: 400px;
       max-height: none;
       padding: 20px 22px 0;
       border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, var(--paper));
       border-radius: 14px;
       box-shadow: 0 14px 34px rgb(42 35 32 / 0.16);
-      opacity: 0;
-      translate: 40px 0;
+      visibility: visible;
+      translate: 0 0;
     }
   }
 
